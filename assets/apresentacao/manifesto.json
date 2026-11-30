@@ -1,0 +1,259 @@
+{
+  "versao": 1,
+  "nome": "Apresentação final A.R.C. NAV",
+  "slides": [
+    {
+      "numero": 1,
+      "secao": "APRESENTAÇÃO",
+      "titulo": "A.R.C. NAV — Apresentação final",
+      "imagem": "assets/apresentacao/slides/slide_01.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Boa tarde. Vou apresentar o desenvolvimento do A.R.C., sigla para Adaptive Recognition & Control, e sua aplicação A.R.C. NAV. O projeto investiga como uma webcam convencional pode reconhecer configurações da mão e transformá-las em comandos de navegação. Ao longo da apresentação, mostrarei as escolhas técnicas, a evolução incremental, as dificuldades reais que enfrentei e a interface funcionando. Também vou distinguir o que já foi observado nos testes do que ainda precisa de validação formal.",
+      "lembretes": [
+        "Apresente a sigla A.R.C. e o nome A.R.C. NAV",
+        "Explique a proposta de navegação sem mouse",
+        "Antecipe que a demonstração usa uma webcam comum"
+      ],
+      "tempo_segundos": 40
+    },
+    {
+      "numero": 2,
+      "secao": "CONTEXTO",
+      "titulo": "O problema",
+      "imagem": "assets/apresentacao/slides/slide_02.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "O ponto de partida foi uma situação simples: durante apresentações, usar o mouse ou o teclado pode interromper o ritmo de quem está explicando um conteúdo. Isso mantém o apresentador próximo ao computador e cria pequenas quebras de atenção. A ideia não é afirmar que os gestos substituem todos os periféricos, mas investigar uma alternativa de interação em um cenário específico. O A.R.C. NAV foi escolhido porque permite testar o reconhecimento gestual em tarefas claras e observáveis.",
+      "lembretes": [
+        "Descreva a interrupção causada por mouse/teclado",
+        "Explique a limitação de mobilidade durante a fala",
+        "Destaque que os gestos são uma alternativa, não substituição total"
+      ],
+      "tempo_segundos": 50
+    },
+    {
+      "numero": 3,
+      "secao": "OBJETIVO",
+      "titulo": "Objetivo do A.R.C.",
+      "imagem": "assets/apresentacao/slides/slide_03.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "O objetivo foi construir uma prova de conceito de interação gestual em tempo real. Primeiro, a aplicação captura imagens da webcam. Em seguida, detecta a mão e obtém vinte e um pontos de referência, chamados landmarks. Sobre esses dados, o próprio A.R.C. calcula características geométricas e tenta classificar gestos. Por fim, quando o gesto é estável, ele pode provocar uma ação no visualizador. Essa sequência foi importante porque cada parte pôde ser desenvolvida e testada separadamente.",
+      "lembretes": [
+        "Objetivo: prova de conceito funcional e local",
+        "Sequência: capturar → interpretar → interagir",
+        "Uma mão, 21 landmarks e sete gestos"
+      ],
+      "tempo_segundos": 55
+    },
+    {
+      "numero": 4,
+      "secao": "ESCOPO",
+      "titulo": "Escopo e limites",
+      "imagem": "assets/apresentacao/slides/slide_04.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Para manter o trabalho viável, delimitei o protótipo ao processamento local e inicialmente a uma mão. Não foi necessário implementar banco de dados, servidor ou autenticação, pois o cenário de navegação não exige esses recursos. O projeto também não controla o PowerPoint de outros aplicativos; os comandos atuam no visualizador próprio do A.R.C. NAV. Essas escolhas reduzem a complexidade e permitem concentrar a avaliação na visão computacional, no reconhecimento e na experiência de interação.",
+      "lembretes": [
+        "Justifique o recorte para uma mão e processamento local",
+        "Sem banco, servidor ou controle externo",
+        "Prioridade: reconhecer gestos e verificar o uso real"
+      ],
+      "tempo_segundos": 45
+    },
+    {
+      "numero": 5,
+      "secao": "METODOLOGIA",
+      "titulo": "Desenvolvimento incremental",
+      "imagem": "assets/apresentacao/slides/slide_05.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "O desenvolvimento foi realizado de forma incremental em quinze desafios. Iniciei com a delimitação dos requisitos, fundamentação e arquitetura. Em seguida, configurei o ambiente e implementei captura, detecção e landmarks. Nos Desafios 9 e 10 trabalhei com coordenadas e características geométricas; de 11 a 13 defini sete gestos e conectei o reconhecimento à interface A.R.C. NAV. Os desafios finais são dedicados à verificação do funcionamento, correções e consolidação das entregas. A principal vantagem desse método foi conseguir identificar e corrigir problemas em cada etapa.",
+      "lembretes": [
+        "Mostre a evolução pelos 15 desafios",
+        "Planejamento → captura → análise → interação",
+        "Validação final e documentação como fechamento"
+      ],
+      "tempo_segundos": 45
+    },
+    {
+      "numero": 6,
+      "secao": "ARQUITETURA",
+      "titulo": "Ferramentas e arquitetura",
+      "imagem": "assets/apresentacao/slides/slide_06.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Escolhi Python 3.11 pela integração com as bibliotecas necessárias. O OpenCV é responsável por abrir a câmera, receber os frames e desenhar informações sobre a imagem. O MediaPipe Hand Landmarker localiza e acompanha a mão e fornece os vinte e um pontos. O NumPy apoia os cálculos de distâncias e posições. Uma decisão importante foi não usar um reconhecedor pronto de gestos: a interpretação das configurações é feita por regras no próprio A.R.C. A arquitetura separa captura, rastreamento, extração de características, reconhecimento, comandos e feedback, reduzindo o acoplamento.",
+      "lembretes": [
+        "OpenCV captura frames; MediaPipe detecta 21 pontos",
+        "NumPy e regras próprias calculam a geometria",
+        "Arquitetura modular favorece testes isolados"
+      ],
+      "tempo_segundos": 65
+    },
+    {
+      "numero": 7,
+      "secao": "DESAFIOS 01–04",
+      "titulo": "Do escopo à estrutura",
+      "imagem": "assets/apresentacao/slides/slide_07.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_07_imagem_1.jpg"
+      ],
+      "rotulo_foco": "Diagrama da arquitetura",
+      "nota": "Antes da implementação, organizei os objetivos e as funções do protótipo. A professora orientadora pediu uma correção importante: agrupar requisitos funcionais por contexto e desdobrá-los em casos de uso. Assim, as funções de captura, detecção e acompanhamento passaram a compor um requisito mais amplo de gerenciamento da mão. Também comparei alternativas técnicas e planejei módulos independentes. Esse trabalho inicial ajudou a evitar que a aplicação se tornasse um único arquivo com todas as responsabilidades misturadas.",
+      "lembretes": [
+        "Requisitos funcionais agrupados por contexto",
+        "Cite o feedback da orientadora sobre RFs e UCs",
+        "Explique a divisão em módulos e decisões técnicas"
+      ],
+      "tempo_segundos": 50
+    },
+    {
+      "numero": 8,
+      "secao": "DESAFIOS 05–08",
+      "titulo": "A mão vira dado",
+      "imagem": "assets/apresentacao/slides/slide_08.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_08_imagem_1.jpg",
+        "assets/apresentacao/foco/slide_08_imagem_2.jpg"
+      ],
+      "rotulo_foco": "Capturas do rastreamento",
+      "nota": "Nos primeiros desafios práticos configurei o ambiente Python, instalei as dependências e baixei o modelo da mão. Depois implementei a aquisição de vídeo e a integração com o MediaPipe. A aplicação passou a indicar a presença de uma mão, apresentar a quantidade de pontos e desenhar vinte e uma marcas com conexões sobre a imagem. Essa visualização foi fundamental porque tornou observável o rastreamento em tempo real. A ilustração neste slide é apenas explicativa; os resultados reais foram documentados nas capturas do desenvolvimento.",
+      "lembretes": [
+        "Ambiente Python e modelo Hand Landmarker configurados",
+        "Webcam detecta a mão e exibe 21 landmarks",
+        "A imagem dos pontos comprova a etapa de captura"
+      ],
+      "tempo_segundos": 60
+    },
+    {
+      "numero": 9,
+      "secao": "DESAFIOS 09–10",
+      "titulo": "Análise geométrica da mão",
+      "imagem": "assets/apresentacao/slides/slide_09.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_09_imagem_1.jpg"
+      ],
+      "rotulo_foco": "Análise geométrica",
+      "nota": "Em seguida, avancei da representação visual para a análise numérica. Os landmarks possuem coordenadas, e elas podem ser utilizadas para estimar distâncias relativas, diferenças entre articulações e estado dos dedos estendidos ou recolhidos. A normalização é importante porque a mão pode estar mais perto ou mais longe da câmera. Também precisei corrigir dificuldades no cálculo da extensão do polegar. Essas características formaram a base usada depois pelo classificador de gestos.",
+      "lembretes": [
+        "Coordenadas x, y, z viram relações geométricas",
+        "Escala da palma normaliza distâncias",
+        "Polegar exigiu ajuste na estimativa de extensão"
+      ],
+      "tempo_segundos": 55
+    },
+    {
+      "numero": 10,
+      "secao": "DESAFIO 11",
+      "titulo": "A.R.C. NAV",
+      "imagem": "assets/apresentacao/slides/slide_10.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Foi necessário definir uma finalidade concreta para o projeto, em vez de reconhecer gestos sem uma aplicação prática. A proposta selecionada foi o A.R.C. NAV, para navegação sem contato em conteúdos digitais. Nesse cenário, os gestos possuem funções ligadas à experiência do apresentador: ativar ou bloquear controles, navegar entre páginas, usar modo foco, ampliar o conteúdo e consultar notas. A escolha do cenário permitiu justificar cada ação e identificar redundâncias que precisavam ser removidas.",
+      "lembretes": [
+        "Foi necessário dar um propósito aos gestos",
+        "A.R.C. NAV: navegar por conteúdos sem periféricos",
+        "Controle, navegação, leitura e notas têm funções diferentes"
+      ],
+      "tempo_segundos": 50
+    },
+    {
+      "numero": 11,
+      "secao": "DESAFIO 12",
+      "titulo": "Sete gestos reconhecidos",
+      "imagem": "assets/apresentacao/slides/slide_11.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_11_imagem_1.jpg"
+      ],
+      "rotulo_foco": "Reconhecimento dos gestos",
+      "nota": "Defini um vocabulário experimental de sete configurações: mão aberta, punho fechado, indicador, dois dedos em V, três dedos, pinça e polegar. O reconhecimento usa relações geométricas derivadas dos landmarks. Além de classificar um candidato, o sistema aguarda estabilidade temporal antes de confirmar o gesto, para evitar repetições involuntárias. Nos registros reais, as sete configurações apareceram identificadas como estáveis. Isso demonstra a viabilidade inicial, mas não significa que já medimos uma taxa de acerto representativa em várias condições.",
+      "lembretes": [
+        "Liste os sete gestos rapidamente",
+        "A estabilidade temporal evita disparos repetidos",
+        "Os reconhecimentos reais foram capturados na webcam"
+      ],
+      "tempo_segundos": 70
+    },
+    {
+      "numero": 12,
+      "secao": "DESAFIO 12",
+      "titulo": "Correção da pinça",
+      "imagem": "assets/apresentacao/slides/slide_12.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_12_imagem_1.jpg"
+      ],
+      "rotulo_foco": "Teste corrigido da pinça",
+      "nota": "Uma dificuldade relevante apareceu na pinça. O primeiro classificador rejeitava tentativas reais porque combinava critérios geométricos rígidos. Analisei a distância relativa entre as pontas do polegar e do indicador, simplifiquei condições e preservei uma proteção para não confundir pinça com punho. Após o ajuste, a pinça passou a ser reconhecida como candidato e como gesto estável nas capturas. Esse episódio mostrou que simulações e testes automatizados não dispensam a verificação física com a webcam.",
+      "lembretes": [
+        "Inicialmente a pinça era confundida ou rejeitada",
+        "Limiares geométricos foram ajustados",
+        "Após correção: pinça estável, medida 0,28 e limite 0,42"
+      ],
+      "tempo_segundos": 65
+    },
+    {
+      "numero": 13,
+      "secao": "DESAFIO 13",
+      "titulo": "Do gesto ao comando",
+      "imagem": "assets/apresentacao/slides/slide_13.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "No Desafio 13, associei os gestos estáveis a ações da aplicação. A mão aberta ativa os controles; o punho os bloqueia; o indicador avança e o V retorna. Os três dedos alteram o modo foco; a pinça amplia ou restaura a leitura; o polegar exibe ou oculta notas de apoio. Essa distribuição foi revista para evitar comandos redundantes. Também foi incluído um mecanismo para impedir que um único gesto mantido durante vários frames execute a mesma ação repetidamente. O painel informa qual gesto foi reconhecido e o que aconteceu.",
+      "lembretes": [
+        "Fluxo: reconhecer → estabilizar → mapear → executar",
+        "Comandos só são disparados quando o gesto é confirmado",
+        "Feedback exibe gesto e ação aplicada"
+      ],
+      "tempo_segundos": 60
+    },
+    {
+      "numero": 14,
+      "secao": "DEMONSTRAÇÃO",
+      "titulo": "Demonstração prática",
+      "imagem": "assets/apresentacao/slides/slide_14.jpg",
+      "imagens_foco": [
+        "assets/apresentacao/foco/slide_14_imagem_1.jpg"
+      ],
+      "rotulo_foco": "Interface A.R.C. NAV",
+      "nota": "Agora demonstrarei o A.R.C. NAV operando com os slides reais desta apresentação. Começo ativando os controles com a mão aberta. Com o indicador, avanço; com dois dedos em V, retorno. Três dedos ativam o modo foco. A pinça abre em destaque uma fotografia de evidência quando o slide possui imagens; nos outros slides, amplia a leitura. Com o polegar, alterno entre lembretes e notas completas; por fim, o punho fechado bloqueia os comandos. Enquanto apresento, o painel mostra a webcam e os lembretes. Para o público, uma janela de projeção independente exibe apenas o slide, sem as minhas notas. Se houver falha, posso usar as teclas como contingência, distinguindo a simulação do reconhecimento por webcam.",
+      "lembretes": [
+        "DEMO: mão aberta ativa, indicador avança, V retorna",
+        "Três dedos: foco; pinça: imagem/zoom; polegar: notas",
+        "Punho bloqueia; mostre que não há disparos repetidos"
+      ],
+      "tempo_segundos": 110
+    },
+    {
+      "numero": 15,
+      "secao": "VALIDAÇÃO",
+      "titulo": "O que foi comprovado",
+      "imagem": "assets/apresentacao/slides/slide_15.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Os resultados documentados ao longo do projeto demonstram a captura contínua por webcam, o rastreamento dos 21 landmarks, a classificação experimental das sete configurações manuais e a execução de comandos na interface. A correção da pinça foi um exemplo concreto de ajuste orientado por testes reais. A apresentação final também permite navegar pelos próprios slides, exibir notas de apoio e destacar imagens sem tocar no mouse. O protótipo funciona localmente e atende ao cenário escolhido. Isso não equivale a comprovar uma precisão universal ou usabilidade em todas as condições, pois esses indicadores exigiriam uma amostragem representativa.",
+      "lembretes": [
+        "Confirme webcam, 21 landmarks e sete configurações",
+        "Mostre a execução de comandos reais no visualizador",
+        "Destaque limitações sem inventar métricas de precisão"
+      ],
+      "tempo_segundos": 55
+    },
+    {
+      "numero": 16,
+      "secao": "CONCLUSÃO",
+      "titulo": "Conclusão",
+      "imagem": "assets/apresentacao/slides/slide_16.jpg",
+      "imagens_foco": [],
+      "rotulo_foco": "",
+      "nota": "Concluindo, o A.R.C. evoluiu de um estudo de detecção e rastreamento da mão para um protótipo demonstrável de navegação sem contato. O aprendizado principal foi integrar visão computacional, análise geométrica, classificação, estabilização e interface, realizando ajustes a partir de erros observados na prática. A principal contribuição do estágio é mostrar a viabilidade de comandos gestuais em um cenário delimitado, com ferramentas acessíveis e processamento local. Agradeço à professora pela orientação e fico à disposição para perguntas.",
+      "lembretes": [
+        "Encerre com a integração do fluxo completo",
+        "Enfatize o uso local, sem periféricos para navegar",
+        "Agradeça e abra espaço para perguntas"
+      ],
+      "tempo_segundos": 25
+    }
+  ]
+}

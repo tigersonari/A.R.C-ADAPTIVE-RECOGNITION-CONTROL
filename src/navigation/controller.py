@@ -16,7 +16,7 @@ ACOES = {
     INDICADOR: 'Próxima página',
     DOIS_DEDOS: 'Página anterior',
     TRES_DEDOS: 'Alternar modo foco',
-    PINCA: 'Ampliar / restaurar leitura',
+    PINCA: 'Abrir / fechar imagem ou ampliar slide',
     POLEGAR: 'Mostrar / ocultar notas',
 }
 
@@ -27,6 +27,8 @@ class EstadoNav:
     ativo: bool = False
     foco: bool = False
     ampliado: bool = False
+    imagem_em_foco: bool = False
+    foco_indice: int = 0
     notas: bool = False
     mensagem: str = 'Mostre a mão aberta para ativar os comandos.'
     ultima_acao: str = 'Nenhuma ação executada'
@@ -82,19 +84,30 @@ class ControleNav:
                 s.mensagem = 'Você já está na última página.'
                 return None
             s.pagina += 1
+            s.ampliado = False
+            s.imagem_em_foco = False
+            s.foco_indice = 0
             msg = f'Avançou para a página {s.pagina + 1}.'
         elif gesto == DOIS_DEDOS:
             if s.pagina <= 0:
                 s.mensagem = 'Você já está na primeira página.'
                 return None
             s.pagina -= 1
+            s.ampliado = False
+            s.imagem_em_foco = False
+            s.foco_indice = 0
             msg = f'Retornou para a página {s.pagina + 1}.'
         elif gesto == TRES_DEDOS:
             s.foco = not s.foco
             msg = 'Modo foco ativado.' if s.foco else 'Modo foco desativado.'
         elif gesto == PINCA:
             s.ampliado = not s.ampliado
-            msg = 'Leitura ampliada.' if s.ampliado else 'Leitura restaurada.'
+            tem_imagem = bool(self.paginas[s.pagina].imagens_foco)
+            s.imagem_em_foco = tem_imagem and s.ampliado
+            s.foco_indice = 0 if not s.ampliado else s.foco_indice
+            msg = ('Imagem em destaque.' if s.imagem_em_foco else
+                   'Imagem fechada.' if tem_imagem else
+                   'Slide ampliado.' if s.ampliado else 'Ampliação desativada.')
         elif gesto == POLEGAR:
             s.notas = not s.notas
             msg = 'Notas de apoio exibidas.' if s.notas else 'Notas de apoio ocultadas.'
@@ -133,6 +146,17 @@ class ControleNav:
         self._ultimo_gesto = confirmado
         self._ultima_execucao_ms = tempo_ms
         return self.aplicar(confirmado, origem='webcam', tempo_ms=tempo_ms)
+
+    def proxima_imagem(self):
+        """Troca manualmente de imagem em um slide com várias fotos (tecla C)."""
+        pg=self.paginas[self.estado.pagina]
+        if not self.estado.imagem_em_foco or len(pg.imagens_foco)<2:
+            return None
+        self.estado.foco_indice=(self.estado.foco_indice+1)%len(pg.imagens_foco)
+        msg=f'Imagem {self.estado.foco_indice+1} de {len(pg.imagens_foco)} em destaque.'
+        self.estado.mensagem=msg
+        self.estado.ultima_acao=msg
+        return msg
 
     def comando_teclado(self, tecla):
         """Modo de demonstracao sem webcam, equivalente ao mapeamento gestual."""

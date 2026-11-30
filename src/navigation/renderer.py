@@ -1,7 +1,7 @@
-"""Interface autoral do A.R.C. NAV (Desafio 13) renderizada em OpenCV/Pillow.
+"""Visualizador final do A.R.C. NAV: 16 slides reais + lembretes privados.
 
-Tamanho logico fixo 1280 x 720: evita sobreposicao de texto ao redimensionar
-uma janela OpenCV. Interface independente do reconhecimento e da webcam.
+A imagem destinada à projeção NUNCA inclui notas, webcam ou controles.
+Esta separação evita que o roteiro seja mostrado involuntariamente ao público.
 """
 from pathlib import Path
 from functools import lru_cache
@@ -9,195 +9,187 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 import cv2
 import numpy as np
 from recognition.gestures import ROTULOS, DESCONHECIDO
-from .content import PAGINAS
 
-LARGURA = 1280
-ALTURA = 720
+LARGURA, ALTURA = 1280, 720
+FUNDO = '#080d18'
+SURFACE = '#121a29'
+PANEL = '#172236'
+BORDA = '#31445c'
+TEXTO = '#f5f4f8'
+SUAVE = '#b7c3d0'
+SUTIL = '#8193a9'
+ROXO = '#e45ab4'
+CIANO = '#52dfe9'
+VERDE = '#65e2bd'
+SALMAO = '#ffaf9a'
 
-FUNDO = '#09111b'
-CAMADA = '#111f2e'
-CAMADA_2 = '#142536'
-BORDA = '#274053'
-TEXTO = '#f0f5f7'
-SUAVE = '#a6b8c8'
-CLARO = '#6e879c'
-DESTAQUE = '#53e2c2'
-CORAL = '#ff9d82'
-
-FONTES = [
-    ('C:/Windows/Fonts/seguisb.ttf', 'C:/Windows/Fonts/segoeui.ttf'),
-    ('C:/Windows/Fonts/arialbd.ttf', 'C:/Windows/Fonts/arial.ttf'),
-    ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
+FONT_PATHS = [
+ ('C:/Windows/Fonts/seguisb.ttf','C:/Windows/Fonts/segoeui.ttf'),
+ ('C:/Windows/Fonts/arialbd.ttf','C:/Windows/Fonts/arial.ttf'),
+ ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf','/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
 ]
 
-
-@lru_cache(maxsize=96)
-def fonte(tamanho, negrito=False):
-    for par in FONTES:
-        caminho = par[0] if negrito else par[1]
-        if Path(caminho).exists():
-            return ImageFont.truetype(caminho, tamanho)
+@lru_cache(maxsize=80)
+def fonte(size, bold=False):
+    for x,y in FONT_PATHS:
+        f = x if bold else y
+        if Path(f).exists():
+            return ImageFont.truetype(f,size)
     return ImageFont.load_default()
 
 
-def texto_limitado(draw, texto, tamanho, largura, max_linhas, negrito=False):
-    """Quebra em linhas por largura real; evita ultrapassar paineis."""
-    ft = fonte(tamanho, negrito)
-    linhas = []
-    atual = ''
-    for palavra in texto.split():
-        proxima = palavra if not atual else atual + ' ' + palavra
-        if draw.textlength(proxima, font=ft) <= largura:
-            atual = proxima
+def wrap(draw,text,size,width,max_lines=7,bold=False):
+    f=fonte(size,bold)
+    out=[]
+    for para in str(text).splitlines():
+        curr=''
+        for word in para.split():
+            proposed=word if not curr else curr+' '+word
+            if draw.textlength(proposed,font=f)<=width: curr=proposed
+            else:
+                if curr:out.append(curr)
+                curr=word
+        if curr:out.append(curr)
+    if len(out)>max_lines:
+        out=out[:max_lines]
+        last=out[-1]
+        while last and draw.textlength(last+'…',font=f)>width:
+            last=last[:-1]
+        out[-1]=last+'…'
+    return out
+
+
+def texto(draw,content,x,y,width,size=15,color=TEXTO,max_lines=8,line_spacing=1.27,bold=False):
+    for i,line in enumerate(wrap(draw,content,size,width,max_lines,bold)):
+        draw.text((x,y+i*int(size*line_spacing)),line,font=fonte(size,bold),fill=color)
+
+
+def painel(draw, box, fill=SURFACE, outline=BORDA, radius=15):
+    draw.rounded_rectangle(box,radius=radius,fill=fill,outline=outline,width=1)
+
+
+@lru_cache(maxsize=45)
+def _asset(path):
+    return Image.open(path).convert('RGB').copy()
+
+
+def imagem_ativa(controle):
+    s=controle.estado
+    p=controle.paginas[s.pagina]
+    if s.imagem_em_foco and p.imagens_foco:
+        idx=s.foco_indice%len(p.imagens_foco)
+        return _asset(p.imagens_foco[idx]).copy(),True
+    image=_asset(p.imagem).copy()
+    if s.ampliado and not p.imagens_foco:
+        # Zoom conservador (não altera o arquivo original) em slides só com texto.
+        w,h=image.size
+        fator=.84
+        image=image.crop((int(w*(1-fator)/2),int(h*(1-fator)/2),
+                          int(w*(1+fator)/2),int(h*(1+fator)/2)))
+    return image,False
+
+
+def encaixar(canvas, im, area, bg=FUNDO, padding=0):
+    x1,y1,x2,y2=area
+    iw=x2-x1-2*padding; ih=y2-y1-2*padding
+    # Permite AMPLIAR a imagem real em foco, não apenas reduzi-la.
+    scale=min(max(1,iw)/im.width,max(1,ih)/im.height)
+    im=im.resize((max(1,round(im.width*scale)),max(1,round(im.height*scale))),Image.Resampling.LANCZOS)
+    x=x1+(x2-x1-im.width)//2
+    y=y1+(y2-y1-im.height)//2
+    canvas.paste(im,(x,y))
+    return x,y,x+im.width,y+im.height
+
+
+def preview_camera(canvas, d, frame, area, demonstracao):
+    x1,y1,x2,y2=area
+    d.rounded_rectangle(area,radius=10,fill='#07121f',outline='#3d5570')
+    if isinstance(frame,np.ndarray) and frame.ndim==3:
+        rgb=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB)
+        im=Image.fromarray(rgb)
+        encaixar(canvas,im,(x1+4,y1+4,x2-4,y2-4))
+    else:
+        d.text((x1+25,(y1+y2)//2-8),
+               'DEMONSTRAÇÃO SEM WEBCAM' if demonstracao else 'CÂMERA SEM IMAGEM',
+               font=fonte(12,True),fill=SUTIL)
+
+
+def renderizar_projecao(controle,largura=1600,altura=900):
+    """Somente o slide/imagem em foco. Sem webcam, rótulos ou lembretes."""
+    canvas=Image.new('RGB',(largura,altura),'#090d16')
+    img, foco=imagem_ativa(controle)
+    # Imagem de evidência em destaque, centralizada com margem discreta.
+    pad=30 if foco else 0
+    encaixar(canvas,img,(0,0,largura,altura),padding=pad)
+    return cv2.cvtColor(np.array(canvas),cv2.COLOR_RGB2BGR)
+
+
+def desenhar_interface(controle,frame_camera=None,candidato=DESCONHECIDO,
+                       estavel=None,fps=0,demonstracao=True):
+    s=controle.estado
+    pg=controle.paginas[s.pagina]
+    canvas=Image.new('RGB',(LARGURA,ALTURA),FUNDO)
+    d=ImageDraw.Draw(canvas)
+    # Cabeçalho de apresentador. Os espectadores verão a janela de projeção separada.
+    d.rounded_rectangle((26,22,34,67),radius=4,fill=ROXO)
+    d.text((49,27),'A.R.C.',font=fonte(27,True),fill=TEXTO)
+    d.text((160,32),'NAV',font=fonte(19,True),fill=CIANO)
+    d.text((238,35),'APRESENTAÇÃO FINAL · 16 SLIDES',font=fonte(12,True),fill=SUAVE)
+    d.text((734,37),f'{s.pagina+1:02d} / {len(controle.paginas):02d}',font=fonte(18,True),fill=TEXTO)
+    color=VERDE if s.ativo else SALMAO
+    d.ellipse((996,40,1008,52),fill=color)
+    d.text((1016,37),'ATIVO' if s.ativo else 'BLOQUEADO',font=fonte(13,True),fill=color)
+    d.line((24,82,1256,82),fill='#2c3549',width=2)
+
+    if s.foco:
+        viewport=(24,102,1256,653)
+        painel(d,viewport,fill='#0c1020',outline='#344057',radius=11)
+        area=(41,107,1239,640)
+    else:
+        viewport=(24,102,898,653)
+        painel(d,viewport,fill='#0c1020',outline='#344057',radius=11)
+        area=(30,112,892,624)
+    im,is_image=imagem_ativa(controle)
+    placed=encaixar(canvas,im,area,padding=5 if is_image else 1)
+    if is_image:
+        d.rounded_rectangle((placed[0]-2,placed[1]-2,placed[2]+2,placed[3]+2),radius=4,outline=CIANO,width=2)
+        if len(pg.imagens_foco)>1:
+            d.text((44,628),f'IMAGEM {s.foco_indice+1}/{len(pg.imagens_foco)}  ·  C: próxima imagem  ·  PINÇA: fechar',font=fonte(12,True),fill=CIANO)
         else:
-            if atual:
-                linhas.append(atual)
-            atual = palavra
-    if atual:
-        linhas.append(atual)
-    if len(linhas) > max_linhas:
-        linhas = linhas[:max_linhas]
-        ultima = linhas[-1]
-        while ultima and draw.textlength(ultima + '…', font=ft) > largura:
-            ultima = ultima[:-1]
-        linhas[-1] = ultima.rstrip() + '…'
-    return linhas
-
-
-def linhas(draw, texto, pos, tamanho, cor, largura, max_linhas=3, intervalo=1.35, negrito=False):
-    x, y = pos
-    f = fonte(tamanho, negrito)
-    for i, l in enumerate(texto_limitado(draw, texto, tamanho, largura, max_linhas, negrito)):
-        draw.text((x, y + i * int(tamanho*intervalo)), l, fill=cor, font=f)
-
-
-def rotulo(draw, texto, x, y, cor=DESTAQUE, tam=12):
-    draw.text((x,y),texto,fill=cor,font=fonte(tam,True))
-
-
-def painel(draw, area, preenchimento=CAMADA, contorno=BORDA, raio=18):
-    draw.rounded_rectangle(area, radius=raio, fill=preenchimento, outline=contorno, width=1)
-
-
-def preview_camera(canvas, draw, quadro, rect, demonstracao):
-    x1,y1,x2,y2=rect
-    draw.rounded_rectangle(rect, radius=13, fill='#091621', outline='#385166', width=1)
-    if quadro is not None:
-        if isinstance(quadro, np.ndarray) and quadro.ndim == 3:
-            rgb = cv2.cvtColor(quadro, cv2.COLOR_BGR2RGB)
-            img = Image.fromarray(rgb)
-            img.thumbnail((x2-x1-12,y2-y1-12), Image.Resampling.LANCZOS)
-            px = x1 + (x2-x1-img.width)//2
-            py = y1 + (y2-y1-img.height)//2
-            canvas.paste(img, (px,py))
-    elif demonstracao:
-        # Placeholder declaradamente ilustrativo, sem fingir dados de camera.
-        cx,cy=(x1+x2)//2,(y1+y2)//2
-        draw.ellipse((cx-38,cy-38,cx+38,cy+38),outline='#244d5e',width=2)
-        draw.ellipse((cx-19,cy-19,cx+19,cy+19),outline=DESTAQUE,width=2)
-        draw.line((cx-57,cy,cx+57,cy),fill='#214556',width=1)
-        draw.line((cx,cy-57,cx,cy+57),fill='#214556',width=1)
-        draw.ellipse((cx-4,cy-4,cx+4,cy+4),fill=CORAL)
-        rotulo(draw,'CÂMERA DESLIGADA — TESTE DE INTERFACE', x1+14, y2-26, SUAVE, 10)
-
-
-def desenhar_interface(controle, frame_camera=None, candidato=DESCONHECIDO,
-                       estavel=None, fps=0, demonstracao=True):
-    """Retorna frame BGR pronto para cv2.imshow; nao altera nenhum estado."""
-    estado=controle.estado
-    pagina=controle.paginas[estado.pagina]
-    img = Image.new('RGB', (LARGURA, ALTURA), FUNDO)
-    d = ImageDraw.Draw(img)
-    # marca editorial discreta e linha de separacao
-    d.rounded_rectangle((28,26,37,68),radius=4,fill=DESTAQUE)
-    d.text((52,26),'A.R.C.',fill=TEXTO,font=fonte(29,True))
-    d.text((165,33),'NAV',fill=DESTAQUE,font=fonte(20,True))
-    d.text((236,38),'INTERFACE DE NAVEGAÇÃO GESTUAL',fill=SUAVE,font=fonte(12))
-    d.line((28,85,1250,85),fill='#263e50',width=1)
-    estado_cor=DESTAQUE if estado.ativo else CORAL
-    status='CONTROLES ATIVOS' if estado.ativo else 'CONTROLES BLOQUEADOS'
-    d.ellipse((1032,44,1042,54),fill=estado_cor)
-    d.text((1052,40),status,fill=estado_cor,font=fonte(13,True))
-
-    if estado.foco:
-        x1,y1,x2,y2=28,105,1250,650
-        margem=66
-        largura_texto=1115
+            d.text((44,628),'IMAGEM EM DESTAQUE  ·  PINÇA: fechar',font=fonte(12,True),fill=CIANO)
+    if not s.foco:
+        # Webcam.
+        painel(d,(914,102,1256,317))
+        d.text((930,116),'WEBCAM / LANDMARKS',font=fonte(13,True),fill=CIANO)
+        d.text((1192,117),f'{fps:.0f} FPS',font=fonte(10),fill=SUTIL)
+        preview_camera(canvas,d,frame_camera,(930,142,1240,299),demonstracao)
+        # Classificação de gesto.
+        painel(d,(914,329,1256,422))
+        d.text((930,341),'GESTO RECONHECIDO',font=fonte(12,True),fill=SUTIL)
+        name=ROTULOS.get(estavel,'AGUARDANDO') if estavel else 'AGUARDANDO'
+        d.text((930,365),name,font=fonte(19,True),fill=CIANO if estavel else SUAVE)
+        candidato_str=ROTULOS.get(candidato,'NÃO CLASSIFICADO')
+        texto(d,'Candidato: '+candidato_str,930,396,290,11,SUTIL,1)
+        # Lembretes privados no painel do apresentador.\n
+        painel(d,(914,434,1256,652),outline='#46506a')
+        label='NOTAS DA APRESENTAÇÃO' if s.notas else 'LEMBRETES PARA FALAR'
+        d.text((930,447),label,font=fonte(13,True),fill=ROXO)
+        d.text((1192,447),f'~{pg.tempo_segundos}s',font=fonte(11),fill=SUTIL)
+        if s.notas:
+            texto(d,pg.nota,930,478,301,12,TEXTO,max_lines=10,line_spacing=1.24)
+        else:
+            yy=477
+            for cue in pg.lembretes[:3]:
+                d.ellipse((931,yy+6,937,yy+12),fill=CIANO)
+                wrapped=wrap(d,cue,12,285,3)
+                for j,line in enumerate(wrapped):
+                    d.text((945,yy+j*16),line,font=fonte(12),fill=TEXTO)
+                yy+=max(33,len(wrapped)*16+15)
     else:
-        x1,y1,x2,y2=28,105,863,650
-        margem=42
-        largura_texto=750
-    painel(d,(x1,y1,x2,y2),CAMADA,'#294559',18)
-    d.rectangle((x1,y1+24,x1+5,y2-24),fill=DESTAQUE)
-    rotulo(d,pagina.secao, x1+margem,y1+32)
-    d.text((x2-120,y1+31), f'{estado.pagina+1:02d} / {len(controle.paginas):02d}',fill=SUAVE,font=fonte(15,True))
-    d.line((x1+margem,y1+69,x2-margem,y1+69),fill='#294356',width=1)
-    title_size=54 if estado.ampliado else 47
-    titulos=texto_limitado(d,pagina.titulo,title_size, largura_texto,2,True)
-    for i,txt in enumerate(titulos):
-        d.text((x1+margem,y1+104+i*(title_size+14)),txt,fill=TEXTO,font=fonte(title_size,True))
-    y_resumo=y1+110+len(titulos)*(title_size+14)+9
-    corpo=23 if estado.ampliado else 20
-    linhas(d,pagina.resumo,(x1+margem,y_resumo),corpo,SUAVE,largura_texto,2,1.5)
-    y_topicos=max(y_resumo+85,y1+301)
-    bullet=18 if estado.ampliado else 17
-    max_topicos=2 if estado.notas else 3
-    for i,top in enumerate(pagina.topicos[:max_topicos]):
-        yy=y_topicos + i*51
-        d.ellipse((x1+margem, yy+7,x1+margem+7,yy+14),fill=CORAL)
-        linhas(d,top,(x1+margem+22,yy),bullet,TEXTO,largura_texto-35,2,1.25)
-    if estado.notas:
-        ny=y2-136
-        d.rounded_rectangle((x1+margem,ny,x2-margem,y2-26),radius=10,fill='#203344',outline='#446273')
-        rotulo(d,'NOTAS DE APOIO · POLEGAR PARA OCULTAR',x1+margem+16,ny+11,CORAL,11)
-        linhas(d,pagina.nota,(x1+margem+16,ny+37),14,TEXTO,largura_texto-35,3,1.3)
-    else:
-        d.line((x1+margem,y2-42,x2-margem,y2-42),fill='#294356',width=1)
-        mensagens=[]
-        if estado.foco: mensagens.append('MODO FOCO')
-        if estado.ampliado: mensagens.append('LEITURA AMPLIADA')
-        if not mensagens: mensagens.append('GESTOS RECONHECIDOS · COMANDOS LOCAIS')
-        rotulo(d,'   /   '.join(mensagens), x1+margem,y2-31,SUAVE,10)
+        d.text((1117,627),'MODO FOCO',font=fonte(12,True),fill=CIANO)
 
-    if not estado.foco:
-        painel(d,(886,105,1250,356),CAMADA,'#294559')
-        rotulo(d,'CÂMERA / LANDMARKS',902,120,SUAVE,12)
-        if not demonstracao:
-            d.text((1167,121), f'{fps:.0f} FPS',fill=CLARO,font=fonte(11))
-        preview_camera(img,d,frame_camera,(902,147,1234,340),demonstracao)
-        painel(d,(886,371,1250,486),CAMADA,'#294559')
-        rotulo(d,'RECONHECIMENTO',902,386,SUAVE,12)
-        d.text((902,412),ROTULOS.get(estavel,'AGUARDANDO GESTO') if estavel else 'AGUARDANDO GESTO',
-               fill=DESTAQUE if estavel else SUAVE,font=fonte(19,True))
-        d.text((902,449),'Candidato: '+ROTULOS.get(candidato,'NÃO CLASSIFICADO'),
-               fill=SUAVE,font=fonte(12))
-        painel(d,(886,500,1250,650),CAMADA,'#294559')
-        rotulo(d,'MAPA DE COMANDOS',902,516,SUAVE,12)
-        comandos=[('ABERTA','ativar'),('FECHADA','bloquear'),('INDICADOR','avançar'),('V','voltar'),
-                  ('TRÊS','modo foco'),('PINÇA','ampliar'),('POLEGAR','notas')]
-        for i,(g,a) in enumerate(comandos):
-            coluna=i//4
-            linha=i%4
-            xx=902+coluna*168
-            yy=541+linha*26
-            d.ellipse((xx,yy+5,xx+6,yy+11),fill=DESTAQUE if i<2 else CORAL)
-            d.text((xx+13,yy),g,fill=TEXTO,font=fonte(12,True))
-            d.text((xx+89,yy+2),a,fill=SUAVE,font=fonte(10))
-    else:
-        # Foco: nao competimos com o conteudo; apenas o gesto confirmado permanece visivel.
-        rotulo(d,'MODO FOCO',1000,126,DESTAQUE,12)
-        d.text((1000,150),ROTULOS.get(estavel,'') if estavel else 'SEM COMANDO',
-               fill=SUAVE,font=fonte(12))
-
-    # Linha de feedback e atalhos SEM sobrepor a area de leitura.
-    d.text((30,666), 'ÚLTIMA AÇÃO',fill=CLARO,font=fonte(10,True))
-    ultima=estado.ultima_acao
-    f=fonte(13)
-    while d.textlength(ultima,font=f)>565:
-        ultima=ultima[:-2]+'…'
-    d.text((132,660),ultima,fill=DESTAQUE if estado.ativo else CORAL,font=f)
-    d.text((775,663),'O/F: controles   1/2: páginas   3: foco   P: ampliar   T: notas',
-           fill=SUAVE,font=fonte(11))
-    d.text((1110,690),'S: captura  •  L: log  •  Q: sair',fill=CLARO,font=fonte(10))
-    rgb=np.asarray(img,dtype=np.uint8)
-    return cv2.cvtColor(rgb,cv2.COLOR_RGB2BGR)
+    d.text((28,668),'ÚLTIMA AÇÃO',font=fonte(10,True),fill=SUTIL)
+    texto(d,s.ultima_acao,135,664,450,13,VERDE if s.ativo else SALMAO,max_lines=1)
+    d.text((625,661),'O/F controle  ·  1/2 páginas  ·  3 foco  ·  P pinça  ·  T notas',font=fonte(10),fill=SUAVE)
+    d.text((856,690),'E projetar  ·  G tela cheia  ·  S captura  ·  L log  ·  Q sair',font=fonte(9),fill=SUTIL)
+    return cv2.cvtColor(np.asarray(canvas,dtype=np.uint8),cv2.COLOR_RGB2BGR)
