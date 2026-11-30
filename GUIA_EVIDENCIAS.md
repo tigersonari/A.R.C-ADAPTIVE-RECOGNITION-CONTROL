@@ -10,7 +10,12 @@ Documento de apoio para registrar apenas as funcionalidades realmente executadas
 
 **Título sugerido:** *Figura 1 — Verificação das bibliotecas e download do modelo Hand Landmarker.*
 
+<<<<<<< HEAD
 ## Desafio 6 — Captura de vídeo
+=======
+## Observação
+Os parágrafos acima são **modelos condicionais**. 
+>>>>>>> ae41d85a5f8e4accdb9ed225f2179739a88d915f
 
 **O que comprovar:** abertura de webcam, modo `camera`, imagem atualizada, `CAPTURA OK`, salvamento com **S** e encerramento com **Q**.
 
@@ -22,9 +27,15 @@ Documento de apoio para registrar apenas as funcionalidades realmente executadas
 
 **O que comprovar:** reconhecimento de uma mão no vídeo, com `Mãos: 1` e saída do MediaPipe.
 
+<<<<<<< HEAD
 **Captura disponível:** `arc_maos_20261108_004749.png`; o registro mostra uma mão e 21 landmarks.
 
 **Título sugerido:** *Figura 3 — Mão detectada pelo MediaPipe Hand Landmarker.*
+=======
+## Correção D10 — Novo teste de estabilidade
+## Observação - já foi corrijido
+Registrar 3 ou 4 prints reais de `--modo analise`: palma aberta, dedos recolhidos, só indicador estendido e pinça polegar–indicador. Documentar as estimativas no painel, diferenças observadas e, se houver, classificações incorretas. Não declarar a correção validada antes dos prints/testes na webcam da estudante.
+>>>>>>> ae41d85a5f8e4accdb9ed225f2179739a88d915f
 
 ## Desafio 8 — Desenho dos 21 landmarks
 
