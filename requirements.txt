@@ -3,3 +3,6 @@
 mediapipe==1.2.2
 opencv-contrib-python>=4.8,<5
 numpy>=1.26,<3
+
+# Interface de navegação do Desafio 13 (renderização de textos)
+Pillow>=9,<14

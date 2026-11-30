@@ -1,58 +1,63 @@
-# GUIA PARA EVIDÊNCIAS – DESAFIOS 5 A 8
+# Evidências e verificações — A.R.C. (Desafios 5 a 10)
 
-Não considere cada desafio realizado antes de executar seus testes no computador da estudante.
+Documento de apoio para registrar apenas as funcionalidades realmente executadas. Os arquivos em `evidencias/` são privados e estão protegidos pelo `.gitignore`; não devem ser enviados automaticamente ao GitHub.
 
-## D5 – Configuração do ambiente
-**Objetivo:** ambiente Python 3.11, bibliotecas, pastas e dependências.
-**Registrar:** captura do `py -3.11 --version`, tela do `verificar_ambiente.py` e pastas no VS Code.
-**Texto de relatório sugerido:** “Foi configurado um ambiente virtual Python e instaladas as dependências do protótipo. A estrutura inicial foi organizada para separar a captura, o rastreamento e a apresentação visual. As versões instaladas estão registradas na evidência anexada.”
+## Desafio 5 — Ambiente e dependências
 
-## D6 – Captura de vídeo
-**Objetivo:** abrir webcam, capturar e exibir frames em tempo real.
-**Registrar:** print do modo `camera`; opcionalmente vídeo curto movimentando a mão. Testar a tecla Q.
-**Texto de relatório sugerido:** “Foi implementada a captura contínua por OpenCV com tratamento de falha de acesso à câmera e liberação de recursos. O teste demonstrou a exibição de frames capturados em tempo real.”
+**O que comprovar:** Python 3.11.9, OpenCV 4.14, MediaPipe 1.2.2 e NumPy 2.4.6; verificação de importações e modelo `hand_landmarker.task` disponível.
 
-## D7 – Detecção de mãos
-**Objetivo:** integrar MediaPipe Hand Landmarker em vídeo.
-**Registrar:** print ou vídeo de `MAO DETECTADA` e depois `AGUARDANDO MAO`.
-**Texto de relatório sugerido:** “Foi integrado o Hand Landmarker em modo VIDEO, com limite de uma mão e processamento local. Durante o teste, o estado de detecção foi exibido conforme a presença da mão no enquadramento.”
+**Registros já apresentados:** screenshots do terminal com instalação e execução de `scripts/verificar_ambiente.py` e `scripts/baixar_modelo.py`.
 
-## D8 – Landmarks
-**Objetivo:** representar os 21 pontos e suas conexões sobre a mão em movimento.
-**Registrar:** imagem em `evidencias/arc_maos_*.png` criada com S e gravação de movimento, se disponível.
-**Texto de relatório sugerido:** “Foram desenhados os pontos e as conexões da mão sobre os frames capturados, permitindo observar visualmente seu acompanhamento durante o movimento.”
+**Título sugerido:** *Figura 1 — Verificação das bibliotecas e download do modelo Hand Landmarker.*
 
-## Observação
-Os parágrafos acima são **modelos condicionais**. Só use o verbo no passado após o teste ter sido feito e comprovado.
+## Desafio 6 — Captura de vídeo
 
-| Desafio | Testado no PC? | Evidência | Problemas/ajustes |
-|---|---|---|---|
-| D5 | A preencher | A preencher | A preencher |
-| D6 | A preencher | A preencher | A preencher |
-| D7 | A preencher | A preencher | A preencher |
-| D8 | A preencher | A preencher | A preencher |
+**O que comprovar:** abertura de webcam, modo `camera`, imagem atualizada, `CAPTURA OK`, salvamento com **S** e encerramento com **Q**.
 
+**Capturas disponíveis:** `arc_camera_20261108_004518.png` e `arc_camera_20261108_004522.png`; o indicador em uma captura exibiu ~31,5 FPS.
 
-## Evidências já fornecidas na conversa (execução real no PC)
-- **D5:** `bibliotecasInstaladas.png` e `landmarksInstalado.png` mostram verificação OK e download do modelo.
-- **D6:** `arc_camera_20261108_004518.png` e `arc_camera_20261108_004522.png` aparecem em `evidencias/`; janela mostrou CAPTURA OK e ~31,5 FPS.
-- **D7/D8:** `arc_maos_20261108_004749.png` mostra 1 mão e 21 landmarks, aproximadamente 31,6 FPS.
-- **Testes D5–D8:** `testesOk.png` mostra `Ran 13 tests ... OK`.
+**Título sugerido:** *Figura 2 — Captura de vídeo em tempo real pelo A.R.C.*
 
-## D9 e D10: evidências ainda pendentes do computador
-Abrir `--modo analise`; mostrar pelo menos duas posições da mão e registrar a distância polegar–indicador mudando. Registrar um print `arc_analise_*.png` com tecla S e um print dos novos testes automatizados. Os resultados de testes simulados não substituem a validação real com webcam.
+## Desafio 7 — Detecção de mãos
 
+**O que comprovar:** reconhecimento de uma mão no vídeo, com `Mãos: 1` e saída do MediaPipe.
 
-## Correção D10 — Novo teste de estabilidade
+**Captura disponível:** `arc_maos_20261108_004749.png`; o registro mostra uma mão e 21 landmarks.
 
-Registrar 3 ou 4 prints reais de `--modo analise`: palma aberta, dedos recolhidos, só indicador estendido e pinça polegar–indicador. Documentar as estimativas no painel, diferenças observadas e, se houver, classificações incorretas. Não declarar a correção validada antes dos prints/testes na webcam da estudante.
+**Título sugerido:** *Figura 3 — Mão detectada pelo MediaPipe Hand Landmarker.*
 
+## Desafio 8 — Desenho dos 21 landmarks
 
-## Atualização de evidências — polegar (Desafio 10)
+**O que comprovar:** pontos e conexões sobre as articulações da mão, acompanhando a imagem capturada.
 
-- Teste 1: mão aberta e lista `POL, IND, MED, ANE, MIN` (ou anote divergências).
-- Teste 2: polegar recolhido, com a linha `Polegar: RECOLHIDO`.
-- Teste 3: sinal de positivo (só polegar), com `Polegar: ESTENDIDO` e `POL`.
-- Teste 4: apenas indicador, para verificar que a estimativa de polegar não gera falso positivo.
-- Salve capturas com **S** dentro de `evidencias/`. Anote qualquer divergência entre pose real e painel.
-- A correção do polegar ainda não foi validada com a webcam real. Os testes simulados confirmam apenas os cenários sintéticos.
+**Captura disponível:** `arc_maos_20261108_004749.png`. O painel exibiu aproximadamente 31,6 FPS na imagem registrada.
+
+**Título sugerido:** *Figura 4 — Visualização dos 21 pontos de referência sobre a mão.*
+
+## Desafio 9 — Tratamento das coordenadas
+
+**O que comprovar:** modo `analise`, normalização relativa à palma, atualização das distâncias entre landmarks ao movimentar a mão. Valores não correspondem a centímetros.
+
+**Capturas disponíveis:** `arc_analise_20261108_012228.png`, `arc_analise_20261108_013943.png` e `arc_analise_20261108_015127.png`.
+
+**Título sugerido:** *Figura 5 — Processamento das coordenadas e atualização das medidas relativas.*
+
+## Desafio 10 — Características geométricas e polegar
+
+**O que comprovar:** estimativa de dedos estendidos/recolhidos, filtro temporal, análise separada do polegar e observação de eventuais erros de classificação geométrica.
+
+**Registros já apresentados:** vídeos de teste das posições aberta e fechada e de combinações como `POL, MIN` e `POL, IND`. Os arquivos PNG em `evidencias/` fornecem evidências parciais do modo `analise`; quadros dos vídeos podem complementar o relatório.
+
+**Título sugerido:** *Figura 6 — Análise da extensão dos dedos e tratamento do polegar.*
+
+## Testes automatizados
+
+Na execução inicial no Windows foram apresentados 13 testes com resultado `OK`. A versão consolidada até o Desafio 10 foi verificada com **47 testes automatizados aprovados** em ambiente de desenvolvimento. Para produzir uma evidência atual no computador da estudante, executar:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Guardar screenshot do resumo `Ran 47 tests ... OK`. Não confundir os testes com câmera simulada com a validação física do equipamento.
+
+> **Observação:** não inserir fotos de outras pessoas nem publicar evidências pessoais sem revisar o conteúdo.

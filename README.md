@@ -3,7 +3,7 @@
 **Protótipo de interface gestual baseada em visão computacional**  
 Projeto acadêmico de Estágio Supervisionado — Sistemas de Informação | UNITINS | 2026
 
-> **Estado do desenvolvimento:** atividades técnicas dos **Desafios 5 a 10**, abrangendo configuração, captura de vídeo, detecção de uma mão, visualização de 21 landmarks, tratamento de coordenadas e extração de características geométricas. **Ainda não há classificação de gestos completos nem execução de comandos por gesto** (etapas posteriores).
+> **Estado do desenvolvimento:** Desafios 5 a 12 implementados e reconhecimento experimental dos sete gestos observado na webcam real; **Desafio 13 acrescenta a associação dos gestos a comandos do A.R.C. NAV**, com interface local de apresentação. A integração de comandos passou em testes simulados, mas aguarda a validação com webcam no computador da estudante.
 
 ## Sumário
 
@@ -30,10 +30,13 @@ O A.R.C. utiliza **OpenCV** para capturar frames da webcam e apresentar a interf
 | **08** — Landmarks | Desenho dos 21 pontos e suas conexões, modo `maos` | Validado com sobreposição real |
 | **09** — Coordenadas | Verificação e normalização de `x`, `y` e `z` relativas à palma | Implementado e observado em execução |
 | **10** — Características | Distâncias relativas, ângulos, estimativa de dedos estendidos (inclusive polegar), filtro temporal | Testado com várias poses; sujeito a erros de perspectiva |
+| **11** — Definição | Vocabulário experimental de sete gestos e seus papéis no A.R.C. NAV | Especificado em documento de planejamento |
+| **12** — Reconhecimento | Classificador geométrico, estabilidade temporal e correção da pinça | As sete classes observadas em capturas da webcam; sem taxa quantitativa ainda |
+| **13** — Comandos | Controlador do visualizador, modo foco, leitura ampliada, notas, feedback e proteção contra repetição | Implementado; integração de comandos testada por simulação; webcam pendente |
 
-**Tecnologias:** Python 3.11, `opencv-contrib-python`, `mediapipe==1.2.2`, NumPy, `unittest` (biblioteca padrão). O arquivo `requirements.txt` contém as restrições de versões.
+**Tecnologias:** Python 3.11, `opencv-contrib-python`, `mediapipe==1.2.2`, NumPy, Pillow (interface D13) e `unittest` (biblioteca padrão). O arquivo `requirements.txt` contém as restrições de versões.
 
-O processamento das imagens da câmera ocorre localmente. O modelo `.task` deve ser baixado separadamente na primeira configuração.
+O processamento das imagens da câmera ocorre localmente. O modelo `.task` é obtido pelo script na primeira configuração. Nesta cópia privada, o arquivo pode já estar incluído em `models/`.
 
 ## 2. Requisitos
 
@@ -102,7 +105,7 @@ Espere linhas `[OK]` para OpenCV, MediaPipe, NumPy e importação das APIs princ
 .\.venv\Scripts\python.exe scripts\baixar_modelo.py
 ```
 
-O script baixa o modelo oficial do Google AI Edge e o grava em `models/hand_landmarker.task`. O download é necessário para os modos `maos` e `analise` e não precisa ser repetido se o modelo já estiver presente.
+O script baixa o modelo oficial do Google AI Edge e o grava em `models/hand_landmarker.task`. Se a cópia local já contiver esse arquivo, não é necessário baixá-lo novamente. Para publicar o código no GitHub, o arquivo `.task` está ignorado pelo Git.
 
 **Verifique novamente:**
 
@@ -116,13 +119,16 @@ Desta vez, deve aparecer `[OK] Modelo localizado: hand_landmarker.task (...)`.
 
 ## 4. Como executar a aplicação
 
-Abra o terminal na raiz do projeto. Há três modos independentes:
+Abra o terminal na raiz do projeto. Os modos anteriores continuam independentes, e o NAV foi acrescentado:
 
 | Modo | Comando | O que aparece |
 |:--|:--|:--|
 | **Captura** (D6) | `.\.venv\Scripts\python.exe src\main.py --modo camera` | Vídeo da webcam, FPS e indicação de captura. Não executa detecção; `Mãos: 0` é esperado. |
 | **Mãos** (D7–D8) | `.\.venv\Scripts\python.exe src\main.py --modo maos` | Mão detectada, 21 landmarks e conexões sobre os frames. |
 | **Análise** (D9–D10) | `.\.venv\Scripts\python.exe src\main.py --modo analise` | Landmarks, escala relativa da palma, distâncias e estimativa dos cinco dedos (`POL`, `IND`, `MED`, `ANE`, `MIN`). |
+| **Gestos** (D12) | `.\.venv\Scripts\python.exe src\main.py --modo gestos` | Classificação das sete poses, sem comandos. |
+| **NAV demo** (D13) | `.\.venv\Scripts\python.exe src\main.py --modo nav --demo` | Visualizador controlado por teclado, sem câmera. |
+| **NAV webcam** (D13) | `.\.venv\Scripts\python.exe src\main.py --modo nav` | Reconhecimento das poses e execução dos comandos no visualizador. |
 
 **Teste por etapas:**
 
@@ -143,6 +149,40 @@ Abra o terminal na raiz do projeto. Há três modos independentes:
 ```powershell
 .\.venv\Scripts\python.exe src\main.py --modo analise
 ```
+
+**Etapa D — Desafio 12: classificar gestos (SEM executar comandos):**
+
+```powershell
+.\.venv\Scripts\python.exe src\main.py --modo gestos
+```
+
+O painel do modo `gestos` exibe `Candidato`, `Estavel` e a distância da pinça. Uma classe só se torna estável após pelo menos 6 quadros e 350 ms sem mudar. A classificação pode falhar por oclusão, ângulo ou iluminação: confira as sete poses de acordo com `GUIA_TESTES_DESAFIO_12.md`. A tecla `S` salva a imagem com o painel e `Q` encerra. Esta etapa **NÃO altera apresentações nem executa comandos do NAV**.
+
+### Etapa E — Desafio 13: comandos no visualizador local
+
+```powershell
+# Primeiro valide a interface sem webcam
+.\.venv\Scripts\python.exe src\main.py --modo nav --demo
+
+# Depois execute o reconhecimento real + comandos
+.\.venv\Scripts\python.exe src\main.py --modo nav
+```
+
+O A.R.C. NAV possui oito páginas de conteúdo de demonstração e **não opera o PowerPoint nem aplicativos externos**. As funções são:
+
+| Gesto | Tecla equivalente em `--demo` | Resultado local |
+|---|---|---|
+| Mão aberta | `O` | Ativa controles |
+| Punho fechado | `F` | Bloqueia controles |
+| Indicador | `1` | Próxima página |
+| Dois dedos (V) | `2` | Página anterior |
+| Três dedos | `3` | Alterna modo foco, sem mudar a página |
+| Pinça | `P` | Amplia/restaura leitura, sem mudar a página |
+| Polegar | `T` | Exibe/oculta notas, sem mudar a página |
+
+**No NAV:** `S` salva uma captura da interface; `L` exporta log CSV distinguindo eventos da webcam dos eventos simulados por teclado; `Q` encerra. Comandos de conteúdo exigem controles ativados. Um gesto sustentado não deve repetir ações continuamente; para repetir a mesma pose, é necessária liberação temporária da mão.
+
+Leia `docs/GUIA_TESTES_E_EVIDENCIAS_D13.md` antes de registrar resultados, especialmente sobre a diferença entre teste simulado e teste na webcam real.
 
 Na janela do aplicativo:
 
@@ -175,7 +215,7 @@ As medidas e as estimativas podem sofrer variações por perspectiva, oclusão, 
 
 ## 5. Testes automatizados
 
-O projeto usa testes `unittest` para verificar câmera simulada, integração, desenho dos landmarks, validação/normalização, características e extensão do polegar.
+O projeto usa testes `unittest` para verificar câmera simulada, integração, desenho dos landmarks, validação/normalização, características, extensão do polegar e a **classificação experimental do Desafio 12**.
 
 Execute na raiz:
 
@@ -183,17 +223,17 @@ Execute na raiz:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-**Resultado da versão atual do código na verificação de desenvolvimento:**
+**Resultado da versão atual do código na verificação de desenvolvimento (incluindo o D13):**
 
 ```text
-Ran 47 tests in ...s
+Ran 118 tests in ...s
 
 OK
 ```
 
 O número de segundos pode variar. Caso altere o código, teste novamente e verifique se continua com `OK`.
 
-**Registro de validação:** uma versão inicial de 13 testes também foi executada no Windows da desenvolvedora, com `OK`; o conjunto expandido de 47 testes foi verificado no ambiente de desenvolvimento antes da publicação. A aprovação dos testes automatizados não elimina a necessidade de verificar a webcam real.
+**Registro de validação:** uma versão inicial de 13 testes foi executada no Windows da desenvolvedora, com `OK`; os conjuntos de 47, 79 e 118 testes foram verificados em ambiente de desenvolvimento. As sete classes do D12 foram observadas em capturas reais enviadas pela estudante, mas os testes de integração dos comandos do D13 são simulados e ainda não comprovam seu funcionamento pela webcam física. A aprovação dos testes automatizados não elimina a necessidade de verificar a webcam real.
 
 ## 6. Estrutura dos arquivos
 
@@ -214,18 +254,27 @@ ARC/
 │   ├── tracking/hand_tracker.py     # MediaPipe Hand Landmarker
 │   ├── ui/landmarks.py              # Esqueleto e indicadores do frame
 │   ├── ui/analysis.py               # Painel de análise geométrica
+│   ├── ui/gestures.py               # Painel de classificação D12
+│   ├── recognition/
+│   │   ├── gestures.py              # Regras das sete classes
+│   │   └── stability.py             # Confirmação após estabilidade
+│   ├── navigation/                 # D13: comandos e interface própria
+│   │   ├── controller.py            # Estado da navegação e proteção contra repetição
+│   │   ├── content.py               # Oito páginas com notas editáveis
+│   │   ├── renderer.py              # Interface visual OpenCV/Pillow
+│   │   └── runner.py                # Integração da webcam com comandos
 │   └── processing/
 │       ├── coordinates.py           # Normalização de landmarks
 │       ├── features.py              # Medidas e estimativas de dedos
 │       └── temporal.py              # Suavização da estimativa
 ├── models/
 │   └── LEIA-ME.txt                  # O .task é baixado localmente
-├── evidencias/
-│   └── LEIA-ME.txt                  # Prints locais (ignorados no Git)
-├── tests/                            # Testes automatizados
-└── docs/
-    ├── GUIA_DE_EXECUCAO.md          # Checklist prático resumido
-    └── GUIA_PUBLICACAO_GITHUB.md    # Envio/atualização do repositório
+├── evidencias/                      # Fotos da validação local (ignoradas no Git)
+├── GUIA_EVIDENCIAS.md              # Registro e orientações para evidências
+├── GUIA_TESTES_DESAFIO_12.md       # Procedimento de 35 tentativas reais
+├── REGISTRO_TESTES_D12.csv          # Tabela em branco para resultados reais
+├── docs/                            # Matriz e guia de evidências do D13
+└── tests/                           # 118 testes automatizados
 ```
 
 ## 7. Evidências e resultados
@@ -236,7 +285,9 @@ Nas verificações realizadas até agora:
 - **D6:** webcam exibiu `CAPTURA OK`, com FPS em torno de 31,5 no registro apresentado; imagens foram salvas com `S`.
 - **D7 e D8:** detecção de uma mão e sobreposição de **21 landmarks**, aproximadamente 31,6 FPS no registro apresentado.
 - **D9 e D10:** vídeos de execução mostraram atualização de medidas geométricas e da estimativa de extensão dos dedos. Após ajustes, foram observados casos de mão aberta (`POL, IND, MED, ANE, MIN`), mão fechada (`nenhum`) e outras combinações. Isso valida os exemplos testados, **não todas as possíveis poses**.
-- **Testes automatizados:** 13 testes aprovados no Windows em uma versão anterior; **47 testes aprovados** na versão atual durante verificação de desenvolvimento.
+- **Testes automatizados:** 13 testes aprovados no Windows em uma versão anterior; **47 testes anteriores**, **79 testes após a correção da pinça** e **118 testes totais** aprovados na verificação de desenvolvimento (incluindo 28 simulados do D12).
+- **D12:** o classificador e o estabilizador temporal foram verificados com a webcam real; há capturas de cada um dos sete gestos em estado estável, incluindo a pinça após uma correção. Ainda não há taxa quantitativa de acerto.
+- **D13:** controlador de comandos e visualizador local com foco, ampliação e notas testados em simulação; resta confirmar gesto→ação na webcam da estudante.
 
 **Privacidade:** os prints originais podem mostrar o rosto e o ambiente da desenvolvedora. Para evitar a publicação acidental dessas imagens em repositórios públicos, o `.gitignore` impede o envio automático de imagens e vídeos em `evidencias/`. Não publique imagens de outras pessoas sem permissão; se desejar disponibilizar evidências, selecione e edite previamente versões apropriadas.
 
@@ -260,7 +311,7 @@ Nas verificações realizadas até agora:
 
 **Limitações atuais:** rastreamento inicialmente de **uma mão**, análise heurística de extensão, medições relativas sem escala física e dependência da qualidade dos landmarks. Não há treinamento de modelo próprio, banco de dados, backend, controle de aplicações externas nem recursos 3D de interação espacial.
 
-**Próximas atividades previstas:** definir um conjunto pequeno de gestos experimentais (Desafio 11), implementar regras de reconhecimento (Desafio 12), associar gestos reconhecidos a comandos demonstrativos (Desafio 13), realizar testes/ajustes (Desafio 14) e consolidar evidências/documentação (Desafio 15).
+**Marco de desenvolvimento:** o Desafio 13 associa sete gestos reconhecidos a operações do visualizador local, sem interface 3D. Os comandos são demonstráveis em modo simulado, e sua confiabilidade na webcam real deve ser testada antes de declarar o desafio totalmente validado. O Desafio 14 será dedicado às medições e correções.
 
 ## 10. Referências
 
@@ -272,3 +323,14 @@ Nas verificações realizadas até agora:
 ---
 
 **A.R.C. — Adaptive Recognition & Control** · Desenvolvimento incremental de uma prova de conceito acadêmica em visão computacional.
+
+
+## Ajuste experimental da pinça — Desafio 12
+
+Na avaliação com a webcam da estudante, seis classes foram reconhecidas, mas a pinça não foi confirmada. A regra original impunha condições geométricas simultâneas rígidas. Esta revisão flexibiliza os limites e passa a mostrar no modo `gestos` um **diagnóstico da pinça**.
+
+O painel agora exibe `Dist. pinça`, `Pinça geométrica: SIM/NÃO` e o motivo (`pontas afastadas`, `contato perto da palma`, `indicador perto da base` ou `polegar perto da base`). Os valores são **relativos à palma**, não centímetros.
+
+Teste com as pontas do polegar e do indicador encostadas, mantendo o contato à frente da palma e a mão inteira enquadrada. Se aparecer `Pinça geométrica: SIM`, mas `Estável: AGUARDANDO`, mantenha a posição por pelo menos 350 ms / 6 quadros. Se aparecer `NÃO`, salve um frame com **S** e registre o motivo.
+
+**Importante:** após o ajuste, uma captura real da estudante mostrou `PINCA` tanto como candidato quanto como gesto estável. Essa observação pontual não representa uma taxa de acerto em ensaios repetidos. Os comandos só foram acrescentados no Desafio 13.

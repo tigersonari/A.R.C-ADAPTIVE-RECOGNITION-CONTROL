@@ -1,3 +1,4 @@
-O modelo hand_landmarker.task nao acompanha este ZIP.
-Execute: python scripts/baixar_modelo.py
-A origem e o link oficial do MediaPipe Hand Landmarker (Google).
+O arquivo hand_landmarker.task pode estar incluido nesta copia privada do projeto.
+Se estiver ausente, execute pelo terminal na raiz:
+.\.venv\Scripts\python.exe scripts\baixar_modelo.py
+O modelo e fornecido pelo MediaPipe/Google AI Edge.

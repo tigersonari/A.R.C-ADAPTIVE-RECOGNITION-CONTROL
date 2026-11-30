@@ -40,7 +40,7 @@ def desenhar_painel(frame, modo, quantidade, fps, espelho):
     overlay = frame.copy()
     cv2.rectangle(overlay, (0, 0), (width, 94), (16, 22, 38), -1)
     cv2.addWeighted(overlay, 0.75, frame, 0.25, 0, frame)
-    titulo = 'A.R.C. | D6' if modo == 'camera' else ('A.R.C. | D9+D10' if modo == 'analise' else 'A.R.C. | D7+D8')
+    titulo = {'camera':'A.R.C. | D6', 'analise':'A.R.C. | D9+D10', 'gestos':'A.R.C. | D12'}.get(modo, 'A.R.C. | D7+D8')
     status = 'CAPTURA OK' if modo == 'camera' else ('MAO DETECTADA' if quantidade else 'AGUARDANDO MAO')
     cv2.putText(frame, titulo, (18, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.75,
                 (240, 245, 255), 2, cv2.LINE_AA)

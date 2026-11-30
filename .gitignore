@@ -1,17 +1,27 @@
+# Ambiente local
 .venv/
+venv/
+.env
+.env.*
+.vscode/
+.idea/
+
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.vscode/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Pesos/modelos externos (recuperados pelo script)
 models/*.task
 models/*.download
-evidencias/*.png
-evidencias/*.jpg
-.DS_Store
-# Configurações e arquivos locais
-.env
-.env.*
-*.log
 
-# Evidências pessoais, incluindo vídeos
+# Capturas pessoais dos testes
 evidencias/
+
+# Logs e arquivos do SO
+*.log
+.DS_Store
+Thumbs.db

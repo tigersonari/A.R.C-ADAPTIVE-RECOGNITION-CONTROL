@@ -1,9 +1,12 @@
-"""Prova de conceito do A.R.C. - desafios 5 a 10.
+"""Prova de conceito do A.R.C. - desafios 5 a 13.
 
 Exemplos:
     python src/main.py --modo camera
     python src/main.py --modo maos
     python src/main.py --modo analise
+    python src/main.py --modo gestos
+    python src/main.py --modo nav --demo
+    python src/main.py --modo nav
 """
 import argparse
 from datetime import datetime
@@ -23,23 +26,32 @@ from ui.landmarks import desenhar_landmarks, desenhar_painel
 
 def args_cli():
     parser = argparse.ArgumentParser(description='A.R.C. - Webcam e rastreamento de maos')
-    parser.add_argument('--modo', choices=['camera', 'maos', 'analise'], default='maos',
-                        help='camera = D6; maos = D7/D8; analise = D9/D10')
+    parser.add_argument('--modo', choices=['camera', 'maos', 'analise', 'gestos', 'nav'], default='maos',
+                        help='camera = D6; maos = D7/D8; analise = D9/D10; gestos = D12; nav = D13')
+    parser.add_argument('--demo', action='store_true', help='No modo nav, executar sem webcam usando as teclas')
     parser.add_argument('--camera', type=int, default=0, help='Indice da webcam (padrao: 0)')
     parser.add_argument('--sem-espelho', action='store_true', help='Nao espelhar a imagem')
     return parser.parse_args()
 
 
-def executar(modo, indice_camera=0, espelho=True):
+def executar(modo, indice_camera=0, espelho=True, demo=False):
+    if modo == 'nav':
+        from navigation.runner import executar_nav
+        return executar_nav(indice_camera, espelho, demonstracao=demo)
     tracker = None
     estabilizador = None
-    if modo == 'analise':
+    reconhecedor_temporal = None
+    ultima_classe_confirmada = None
+    if modo == 'gestos':
+        from recognition.stability import EstabilizadorGestos
+        reconhecedor_temporal = EstabilizadorGestos(min_quadros=6, min_milisegundos=350)
+    if modo in ('analise', 'gestos'):
         from processing.temporal import EstabilizadorExtensao
         estabilizador = EstabilizadorExtensao(janela=5)
     camera = Camera(index=indice_camera, width=CAMERA_WIDTH, height=CAMERA_HEIGHT)
     try:
         # Importacao tardia: modo camera funciona sem arquivo de modelo.
-        if modo in ('maos', 'analise'):
+        if modo in ('maos', 'analise', 'gestos'):
             from tracking.hand_tracker import HandTracker
             tracker = HandTracker(
                 MODEL_PATH, MAX_HANDS, HAND_DETECTION_CONFIDENCE,
@@ -70,7 +82,7 @@ def executar(modo, indice_camera=0, espelho=True):
                 ultimo_timestamp = timestamp_ms
                 resultado = tracker.processar(frame, timestamp_ms)
                 quantidade = desenhar_landmarks(frame, resultado)
-                if modo == 'analise' and getattr(resultado, 'hand_landmarks', None):
+                if modo in ('analise', 'gestos') and getattr(resultado, 'hand_landmarks', None):
                     from processing.coordinates import normalizar_landmarks
                     from processing.features import extrair_caracteristicas
                     from ui.analysis import desenhar_analise
@@ -78,13 +90,35 @@ def executar(modo, indice_camera=0, espelho=True):
                         mao = normalizar_landmarks(resultado.hand_landmarks[0])
                         caracteristicas = extrair_caracteristicas(mao)
                         caracteristicas = estabilizador.atualizar(caracteristicas)
-                        desenhar_analise(frame, mao, caracteristicas)
+                        if modo == 'analise':
+                            desenhar_analise(frame, mao, caracteristicas)
+                        elif modo == 'gestos':
+                            from recognition.gestures import classificar_gesto, diagnosticar_pinca
+                            from ui.gestures import desenhar_reconhecimento
+                            candidato = classificar_gesto(mao, caracteristicas)
+                            confirmado = reconhecedor_temporal.atualizar(candidato, timestamp_ms)
+                            desenhar_reconhecimento(frame, candidato, confirmado, caracteristicas,
+                                                    diagnosticar_pinca(mao, caracteristicas))
+                            if confirmado != ultima_classe_confirmada:
+                                if confirmado is not None:
+                                    print(f'GESTO ESTAVEL: {confirmado} (sem acionar comandos)')
+                                ultima_classe_confirmada = confirmado
                     except ValueError as exc:
                         # Frames ruidosos nao devem interromper a captura.
                         estabilizador.reiniciar()
+                        if reconhecedor_temporal is not None:
+                            reconhecedor_temporal.reiniciar()
+                            ultima_classe_confirmada = None
                         print(f'AVISO: Coordenadas descartadas neste frame: {exc}')
-                elif modo == 'analise':
+                elif modo in ('analise', 'gestos'):
                     estabilizador.reiniciar()
+                    if reconhecedor_temporal is not None:
+                        reconhecedor_temporal.reiniciar()
+                        ultima_classe_confirmada = None
+                        from recognition.gestures import SEM_MAO
+                        from ui.gestures import desenhar_reconhecimento
+                        desenhar_reconhecimento(frame, SEM_MAO, None)
+
 
             desenhar_painel(frame, modo, quantidade, fps, espelho)
             cv2.imshow(WINDOW_TITLE, frame)
@@ -112,7 +146,7 @@ def main():
         print('ERRO: O indice da camera deve ser zero ou positivo.', file=sys.stderr)
         return 2
     try:
-        executar(args.modo, args.camera, not args.sem_espelho)
+        executar(args.modo, args.camera, not args.sem_espelho, args.demo)
         return 0
     except (RuntimeError, FileNotFoundError, ValueError, OSError) as exc:
         print(f'ERRO: {exc}', file=sys.stderr)
