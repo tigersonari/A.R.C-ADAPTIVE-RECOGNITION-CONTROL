@@ -1,336 +1,114 @@
-# A.R.C. — Adaptive Recognition & Control
+# A.R.C. NAV — Adaptive Recognition & Control
 
-**Protótipo de interface gestual baseada em visão computacional**  
-Projeto acadêmico de Estágio Supervisionado — Sistemas de Informação | UNITINS | 2026
+**Prova de conceito para navegação sem contato em conteúdos digitais por webcam.**
+Projeto de Estágio Supervisionado — Sistemas de Informação, UNITINS — 2026.
 
-> **Estado do desenvolvimento:** Desafios 5 a 12 implementados e reconhecimento experimental dos sete gestos observado na webcam real; **Desafio 13 acrescenta a associação dos gestos a comandos do A.R.C. NAV**, com interface local de apresentação. A integração de comandos passou em testes simulados, mas aguarda a validação com webcam no computador da estudante.
+## 1. O que está implementado
 
-## Sumário
+- Captura contínua por câmera com OpenCV.
+- Rastreamento de **uma mão**, com **21 landmarks** pelo MediaPipe Hand Landmarker.
+- Características geométricas: coordenadas normalizadas, distâncias, posições dos dedos e tratamento temporal.
+- **Sete gestos**: mão aberta, punho, indicador, V, três dedos, pinça e polegar.
+- Módulo **A.R.C. NAV**, com **16 slides da apresentação final** em visualizador local, sem automatizar o PowerPoint externo.
+- **Lembretes e notas** apenas no painel do apresentador. **Projeção separada** sem notas/webcam.
+- **Pinça contextual**: destaca a imagem em slides com evidências; caso contrário amplia/restaura o slide.
+- Proteção contra repetição de gestos, mapeamento de comandos e registro de sessões em CSV.
+- Testes automatizados e instrumentos de validação prática dos Desafios 14 e 15.
 
-1. [Visão geral e recursos](#1-visão-geral-e-recursos)
-2. [Requisitos](#2-requisitos)
-3. [Instalação completa no Windows](#3-instalação-completa-no-windows)
-4. [Como executar a aplicação](#4-como-executar-a-aplicação)
-5. [Testes automatizados](#5-testes-automatizados)
-6. [Estrutura dos arquivos](#6-estrutura-dos-arquivos)
-7. [Evidências e resultados](#7-evidências-e-resultados)
-8. [Solução de problemas](#8-solução-de-problemas)
-9. [Limitações e próximos passos](#9-limitações-e-próximos-passos)
-10. [Referências](#10-referências)
+## 2. Requisitos (Windows 10/11)
 
-## 1. Visão geral e recursos
+Python **3.11** de 64 bits, webcam funcional, acesso à internet para instalação inicial de pacotes e para baixar o modelo oficial (se ausente), e VS Code opcional. Não instale `opencv-python` em paralelo com `opencv-contrib-python`.
 
-O A.R.C. utiliza **OpenCV** para capturar frames da webcam e apresentar a interface; **MediaPipe Hand Landmarker** para detectar/rastrear uma mão e produzir **21 pontos de referência**; e rotinas próprias em **Python** para validar, normalizar e analisar coordenadas.
-
-| Desafio | Módulo / funcionalidade | Situação observada |
-|:--|:--|:--|
-| **05** — Ambiente | Python 3.11, ambiente virtual, instalação e verificação de dependências | Verificado no Windows da desenvolvedora |
-| **06** — Captura | Webcam em tempo real com OpenCV, modo `camera` | Validado com captura real |
-| **07** — Detecção | Hand Landmarker no modo de vídeo, uma mão | Validado com uma mão detectada |
-| **08** — Landmarks | Desenho dos 21 pontos e suas conexões, modo `maos` | Validado com sobreposição real |
-| **09** — Coordenadas | Verificação e normalização de `x`, `y` e `z` relativas à palma | Implementado e observado em execução |
-| **10** — Características | Distâncias relativas, ângulos, estimativa de dedos estendidos (inclusive polegar), filtro temporal | Testado com várias poses; sujeito a erros de perspectiva |
-| **11** — Definição | Vocabulário experimental de sete gestos e seus papéis no A.R.C. NAV | Especificado em documento de planejamento |
-| **12** — Reconhecimento | Classificador geométrico, estabilidade temporal e correção da pinça | As sete classes observadas em capturas da webcam; sem taxa quantitativa ainda |
-| **13** — Comandos | Controlador do visualizador, modo foco, leitura ampliada, notas, feedback e proteção contra repetição | Implementado; integração de comandos testada por simulação; webcam pendente |
-
-**Tecnologias:** Python 3.11, `opencv-contrib-python`, `mediapipe==1.2.2`, NumPy, Pillow (interface D13) e `unittest` (biblioteca padrão). O arquivo `requirements.txt` contém as restrições de versões.
-
-O processamento das imagens da câmera ocorre localmente. O modelo `.task` é obtido pelo script na primeira configuração. Nesta cópia privada, o arquivo pode já estar incluído em `models/`.
-
-## 2. Requisitos
-
-- Computador **Windows 10 ou 11 (64 bits)** com **webcam** e permissão de acesso à câmera.
-- **Python 3.11 (64 bits)** e Python Launcher (`py`). A versão **3.11.9** foi utilizada na validação inicial.
-- Terminal PowerShell do VS Code, PowerShell do Windows ou CMD (os comandos abaixo são de **PowerShell**).
-- Acesso à internet **na primeira instalação** para instalar bibliotecas e baixar o modelo oficial.
-- Espaço suficiente para instalar as bibliotecas e o modelo.
-
-**Importante:** não instale o programa dentro da pasta `.venv` e não execute os comandos a partir de `src`. Abra no VS Code **a pasta raiz**, que contém `README.md`, `requirements.txt`, `scripts/` e `src/`.
-
-## 3. Instalação completa no Windows
-
-### 3.1. Baixe e abra o projeto
-
-1. No GitHub, selecione **Code → Download ZIP** e extraia o arquivo; alternativamente, clone o repositório com Git.
-2. No VS Code, clique em **Arquivo → Abrir Pasta** e selecione a pasta extraída, onde aparece `requirements.txt`.
-3. Clique em **Terminal → Novo Terminal** e use o PowerShell. Os comandos a seguir devem ser executados **nessa pasta**.
-
-### 3.2. Verifique o Python
+Abra **a pasta raiz** no VS Code, não a pasta `src`.
 
 ```powershell
-py --list
 py -3.11 --version
-```
-
-O segundo comando deve responder `Python 3.11.x`.
-
-Se aparecer `No suitable Python runtime found`, instale o Python 3.11 sem remover outras versões:
-
-```powershell
-winget install --id Python.Python.3.11 -e
-```
-
-Feche e reabra o terminal antes de repetir `py -3.11 --version`.
-
-### 3.3. Crie o ambiente virtual
-
-```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe --version
-```
-
-O diretório `.venv` será criado localmente. **Não é necessário ativá-lo**, porque os comandos usam diretamente seu executável Python. Isso evita bloqueios de execução de scripts do PowerShell.
-
-### 3.4. Instale as dependências
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-A instalação deve terminar sem erros; o `requirements.txt` instala as bibliotecas de processamento e rastreamento. Não instale `opencv-python` em paralelo com `opencv-contrib-python` sem necessidade, pois ambos fornecem `cv2`.
-
-### 3.5. Verifique as bibliotecas
-
-```powershell
 .\.venv\Scripts\python.exe scripts\verificar_ambiente.py
 ```
 
-Espere linhas `[OK]` para OpenCV, MediaPipe, NumPy e importação das APIs principais. **Antes do download do modelo**, a indicação `[PENDENTE] Modelo de mao` é normal e não significa que as bibliotecas falharam.
-
-### 3.6. Baixe o modelo Hand Landmarker
+Se o script indicar modelo pendente:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\baixar_modelo.py
 ```
 
-O script baixa o modelo oficial do Google AI Edge e o grava em `models/hand_landmarker.task`. Se a cópia local já contiver esse arquivo, não é necessário baixá-lo novamente. Para publicar o código no GitHub, o arquivo `.task` está ignorado pelo Git.
+**Não copie a `.venv` de outro computador.** No GitHub, o modelo `models/hand_landmarker.task` e o arquivo privado da apresentação não devem ser enviados automaticamente.
 
-**Verifique novamente:**
-
-```powershell
-.\.venv\Scripts\python.exe scripts\verificar_ambiente.py
-```
-
-Desta vez, deve aparecer `[OK] Modelo localizado: hand_landmarker.task (...)`.
-
-> **Por que o modelo não está no GitHub?** É um arquivo externo de inferência que pode ser obtido novamente pelo script, por isso `models/*.task` consta no `.gitignore`.
-
-## 4. Como executar a aplicação
-
-Abra o terminal na raiz do projeto. Os modos anteriores continuam independentes, e o NAV foi acrescentado:
-
-| Modo | Comando | O que aparece |
-|:--|:--|:--|
-| **Captura** (D6) | `.\.venv\Scripts\python.exe src\main.py --modo camera` | Vídeo da webcam, FPS e indicação de captura. Não executa detecção; `Mãos: 0` é esperado. |
-| **Mãos** (D7–D8) | `.\.venv\Scripts\python.exe src\main.py --modo maos` | Mão detectada, 21 landmarks e conexões sobre os frames. |
-| **Análise** (D9–D10) | `.\.venv\Scripts\python.exe src\main.py --modo analise` | Landmarks, escala relativa da palma, distâncias e estimativa dos cinco dedos (`POL`, `IND`, `MED`, `ANE`, `MIN`). |
-| **Gestos** (D12) | `.\.venv\Scripts\python.exe src\main.py --modo gestos` | Classificação das sete poses, sem comandos. |
-| **NAV demo** (D13) | `.\.venv\Scripts\python.exe src\main.py --modo nav --demo` | Visualizador controlado por teclado, sem câmera. |
-| **NAV webcam** (D13) | `.\.venv\Scripts\python.exe src\main.py --modo nav` | Reconhecimento das poses e execução dos comandos no visualizador. |
-
-**Teste por etapas:**
-
-**Etapa A — Webcam:**
+## 3. Execução
 
 ```powershell
+# Testes automatizados, sem webcam física
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# Etapas independentes de captura e reconhecimento
 .\.venv\Scripts\python.exe src\main.py --modo camera
-```
-
-**Etapa B — Detecção e 21 pontos:**
-
-```powershell
 .\.venv\Scripts\python.exe src\main.py --modo maos
-```
-
-**Etapa C — Coordenadas e características:**
-
-```powershell
 .\.venv\Scripts\python.exe src\main.py --modo analise
-```
-
-**Etapa D — Desafio 12: classificar gestos (SEM executar comandos):**
-
-```powershell
 .\.venv\Scripts\python.exe src\main.py --modo gestos
-```
 
-O painel do modo `gestos` exibe `Candidato`, `Estavel` e a distância da pinça. Uma classe só se torna estável após pelo menos 6 quadros e 350 ms sem mudar. A classificação pode falhar por oclusão, ângulo ou iluminação: confira as sete poses de acordo com `GUIA_TESTES_DESAFIO_12.md`. A tecla `S` salva a imagem com o painel e `Q` encerra. Esta etapa **NÃO altera apresentações nem executa comandos do NAV**.
-
-### Etapa E — Desafio 13: comandos no visualizador local
-
-```powershell
-# Primeiro valide a interface sem webcam
+# Apresentação final: 16 slides (primeiro testar sem webcam)
 .\.venv\Scripts\python.exe src\main.py --modo nav --demo
 
-# Depois execute o reconhecimento real + comandos
+# Apresentação com gestos reais
 .\.venv\Scripts\python.exe src\main.py --modo nav
 ```
 
-O A.R.C. NAV possui oito páginas de conteúdo de demonstração e **não opera o PowerPoint nem aplicativos externos**. As funções são:
+Para câmera externa, acrescente `--camera 1` (ou o índice correspondente). Para desativar espelhamento, use `--sem-espelho`.
 
-| Gesto | Tecla equivalente em `--demo` | Resultado local |
+**Atalhos Windows:** `EXECUTAR_TESTES_FINAIS.bat` executa os testes; `INICIAR_APRESENTACAO_FINAL.bat` inicia o NAV com webcam. Ambos exigem a `.venv` configurada.
+
+## 4. Mapa dos comandos
+
+| Configuração | Ação no visualizador | Tecla para simulação |
 |---|---|---|
-| Mão aberta | `O` | Ativa controles |
-| Punho fechado | `F` | Bloqueia controles |
-| Indicador | `1` | Próxima página |
-| Dois dedos (V) | `2` | Página anterior |
-| Três dedos | `3` | Alterna modo foco, sem mudar a página |
-| Pinça | `P` | Amplia/restaura leitura, sem mudar a página |
-| Polegar | `T` | Exibe/oculta notas, sem mudar a página |
+| Mão aberta | Ativa controles gestuais | `O` |
+| Punho fechado | Bloqueia controles | `F` |
+| Indicador | Próximo slide | `1` |
+| Indicador + médio (V) | Slide anterior | `2` |
+| Três dedos | Ativa/desativa modo foco | `3` |
+| Pinça | Abre/fecha imagem de evidência ou amplia/restaura o slide | `P` |
+| Polegar | Mostra/oculta notas do apresentador | `T` |
 
-**No NAV:** `S` salva uma captura da interface; `L` exporta log CSV distinguindo eventos da webcam dos eventos simulados por teclado; `Q` encerra. Comandos de conteúdo exigem controles ativados. Um gesto sustentado não deve repetir ações continuamente; para repetir a mesma pose, é necessária liberação temporária da mão.
+A aplicação inicia **bloqueada**. Ative com mão aberta (ou tecla `O`). Faça um gesto, espere a estabilidade, solte a pose antes de repetí-la. A ação **não deve disparar várias vezes** enquanto a mesma configuração permanece sustentada.
 
-Leia `docs/GUIA_TESTES_E_EVIDENCIAS_D13.md` antes de registrar resultados, especialmente sobre a diferença entre teste simulado e teste na webcam real.
+Outras teclas: `E` abre/fecha a janela de projeção; `G` alterna tela cheia da projeção; `C` alterna entre duas imagens focadas no mesmo slide; `R` reinicia na primeira página; `S` salva print; `L` exporta CSV dos comandos; `Q` ou `Esc` encerra. A janela de projeção é separada das notas. Para projetor, selecione **Win + P → Estender**, mova a janela de projeção para a segunda tela e pressione `G`.
 
-Na janela do aplicativo:
+**Importante:** as teclas simulam ações; para medir *reconhecimento real*, use a webcam e identifique a origem nos registros.
 
-- **S:** salva o frame anotado como `evidencias/arc_<modo>_AAAAMMDD_HHMMSS.png`.
-- **Q** ou **Esc:** encerra a aplicação e libera a câmera.
-- **Movimente a mão** diante da webcam para verificar o acompanhamento dos pontos e a atualização das medidas.
+## 5. Desafio 14 — Testes, correções e validação
 
-Opções adicionais:
-
-```powershell
-# Quando a câmera padrão (índice 0) não abre
-.\.venv\Scripts\python.exe src\main.py --modo analise --camera 1
-
-# Exibir a imagem sem espelhamento horizontal
-.\.venv\Scripts\python.exe src\main.py --modo analise --sem-espelho
-```
-
-**Atalhos do Windows:** `INICIAR_CAMERA.bat` e `INICIAR_LANDMARKS.bat` executam os modos respectivos após a instalação. O modo `analise` é iniciado pelo terminal, como acima.
-
-### Como interpretar o modo `analise`
-
-- **`Mãos: 1 | Pontos: 21`:** uma mão detectada e o esqueleto desenhado.
-- **`Escala palma`:** largura relativa usada para normalizar as coordenadas; não é uma medida em centímetros.
-- **`Dist. polegar-indicador`:** distância relativa entre os landmarks 4 e 8; em geral, diminui quando as pontas se aproximam.
-- **`Dist. indicador-mindinho`:** distância relativa entre os landmarks 8 e 20.
-- **`Polegar: ESTENDIDO/RECOLHIDO`:** estimativa geométrica baseada em suas articulações.
-- **`POL, IND, MED, ANE, MIN`:** dedos estimados como estendidos, **não** nomes de gestos reconhecidos.
-
-As medidas e as estimativas podem sofrer variações por perspectiva, oclusão, iluminação e posição da mão. Um filtro temporal usa uma janela de cinco quadros para estabilizar a indicação de extensão.
-
-## 5. Testes automatizados
-
-O projeto usa testes `unittest` para verificar câmera simulada, integração, desenho dos landmarks, validação/normalização, características, extensão do polegar e a **classificação experimental do Desafio 12**.
-
-Execute na raiz:
+1. Execute os testes automatizados (comando acima) e registre o resultado na pasta `evidencias/`.
+2. Faça a verificação dos slides e da privacidade da projeção:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe scripts\verificar_release_d15.py --com-testes
 ```
 
-**Resultado da versão atual do código na verificação de desenvolvimento (incluindo o D13):**
+3. Realize **cinco tentativas reais para cada um dos sete gestos** (35 no total). Preencha **`docs/validacao_d14/REGISTRO_35_TENTATIVAS_PREENCHER.csv`**; os campos de resultados começam vazios de propósito.
+4. Ao preencher, avalie (NÃO modifique o arquivo original de planejamento):
 
-```text
-Ran 118 tests in ...s
-
-OK
+```powershell
+.\.venv\Scripts\python.exe scripts\avaliar_validacao_d14.py --avaliar docs\validacao_d14\REGISTRO_35_TENTATIVAS_PREENCHER.csv
 ```
 
-O número de segundos pode variar. Caso altere o código, teste novamente e verifique se continua com `OK`.
+O resultado aparecerá em `evidencias/avaliacao_d14.json`. **Sem tentativas preenchidas, nenhuma taxa é calculada.** Registros via teclado/demo são excluídos das medidas reais.
 
-**Registro de validação:** uma versão inicial de 13 testes foi executada no Windows da desenvolvedora, com `OK`; os conjuntos de 47, 79 e 118 testes foram verificados em ambiente de desenvolvimento. As sete classes do D12 foram observadas em capturas reais enviadas pela estudante, mas os testes de integração dos comandos do D13 são simulados e ainda não comprovam seu funcionamento pela webcam física. A aprovação dos testes automatizados não elimina a necessidade de verificar a webcam real.
+Leia o protocolo completo em [`docs/DESAFIO_14_TESTES_VALIDACAO.md`](docs/DESAFIO_14_TESTES_VALIDACAO.md).
 
-## 6. Estrutura dos arquivos
+## 6. Desafio 15 — Consolidação e versão demonstrativa
 
-```text
-ARC/
-├── README.md                        # Instruções gerais (este documento)
-├── requirements.txt                 # Dependências
-├── .gitignore                       # Proteção de arquivos locais/pessoais
-├── INICIAR_CAMERA.bat               # Atalho para o modo camera
-├── INICIAR_LANDMARKS.bat            # Atalho para o modo maos
-├── scripts/
-│   ├── verificar_ambiente.py        # Diagnóstico do ambiente
-│   └── baixar_modelo.py             # Download do modelo externo
-├── src/
-│   ├── main.py                      # Aplicação e argumentos da linha de comando
-│   ├── config.py                    # Configurações e caminhos
-│   ├── capture/camera.py            # Webcam
-│   ├── tracking/hand_tracker.py     # MediaPipe Hand Landmarker
-│   ├── ui/landmarks.py              # Esqueleto e indicadores do frame
-│   ├── ui/analysis.py               # Painel de análise geométrica
-│   ├── ui/gestures.py               # Painel de classificação D12
-│   ├── recognition/
-│   │   ├── gestures.py              # Regras das sete classes
-│   │   └── stability.py             # Confirmação após estabilidade
-│   ├── navigation/                 # D13: comandos e interface própria
-│   │   ├── controller.py            # Estado da navegação e proteção contra repetição
-│   │   ├── content.py               # Oito páginas com notas editáveis
-│   │   ├── renderer.py              # Interface visual OpenCV/Pillow
-│   │   └── runner.py                # Integração da webcam com comandos
-│   └── processing/
-│       ├── coordinates.py           # Normalização de landmarks
-│       ├── features.py              # Medidas e estimativas de dedos
-│       └── temporal.py              # Suavização da estimativa
-├── models/
-│   └── LEIA-ME.txt                  # O .task é baixado localmente
-├── evidencias/                      # Fotos da validação local (ignoradas no Git)
-├── GUIA_EVIDENCIAS.md              # Registro e orientações para evidências
-├── GUIA_TESTES_DESAFIO_12.md       # Procedimento de 35 tentativas reais
-├── REGISTRO_TESTES_D12.csv          # Tabela em branco para resultados reais
-├── docs/                            # Matriz e guia de evidências do D13
-└── tests/                           # 118 testes automatizados
-```
+A estrutura final e o checklist estão em [`docs/DESAFIO_15_CONSOLIDACAO.md`](docs/DESAFIO_15_CONSOLIDACAO.md). O verificador offline valida o manifesto, os **16 slides**, **900 segundos** planejados, os arquivos de imagem, as notas e a separação da projeção, mas **não substitui** um ensaio de 15 minutos com a webcam/projetor.
 
-## 7. Evidências e resultados
+Para anexar os relatórios do estágio, utilize os Word dos Desafios 14 e 15 e acrescente prints reais e resultados preenchidos. **As evidências de execução offline estão identificadas como simulação**, não como acerto de classificação da webcam.
 
-Nas verificações realizadas até agora:
+## 7. Publicação no GitHub: atenção aos arquivos privados
 
-- **D5:** Python 3.11.9; OpenCV 4.14.0.94; MediaPipe 1.2.2; NumPy 2.4.6; APIs verificadas e modelo oficial baixado.
-- **D6:** webcam exibiu `CAPTURA OK`, com FPS em torno de 31,5 no registro apresentado; imagens foram salvas com `S`.
-- **D7 e D8:** detecção de uma mão e sobreposição de **21 landmarks**, aproximadamente 31,6 FPS no registro apresentado.
-- **D9 e D10:** vídeos de execução mostraram atualização de medidas geométricas e da estimativa de extensão dos dedos. Após ajustes, foram observados casos de mão aberta (`POL, IND, MED, ANE, MIN`), mão fechada (`nenhum`) e outras combinações. Isso valida os exemplos testados, **não todas as possíveis poses**.
-- **Testes automatizados:** 13 testes aprovados no Windows em uma versão anterior; **47 testes anteriores**, **79 testes após a correção da pinça** e **118 testes totais** aprovados na verificação de desenvolvimento (incluindo 28 simulados do D12).
-- **D12:** o classificador e o estabilizador temporal foram verificados com a webcam real; há capturas de cada um dos sete gestos em estado estável, incluindo a pinça após uma correção. Ainda não há taxa quantitativa de acerto.
-- **D13:** controlador de comandos e visualizador local com foco, ampliação e notas testados em simulação; resta confirmar gesto→ação na webcam da estudante.
+O diretório `assets/apresentacao/` contém a apresentação final em design Canva pago e recortes de capturas pessoais. Ele consta do `.gitignore` e **deve permanecer privado**, a menos que você verifique os direitos de redistribuição e deseje publicá-lo. Para executar os 16 slides após clonar um repositório que não contenha `assets/`, copie localmente a pasta `assets/apresentacao/` da sua cópia autorizada. O uso de `--modo nav` sem esses arquivos deve mostrar mensagem de arquivo ausente, sem interromper os outros modos.
 
-**Privacidade:** os prints originais podem mostrar o rosto e o ambiente da desenvolvedora. Para evitar a publicação acidental dessas imagens em repositórios públicos, o `.gitignore` impede o envio automático de imagens e vídeos em `evidencias/`. Não publique imagens de outras pessoas sem permissão; se desejar disponibilizar evidências, selecione e edite previamente versões apropriadas.
+`evidencias/` contém registros pessoais e logs, também ignorados. Você pode publicar apenas código, testes, documentação, `requirements.txt` e `scripts/`, sem `.venv`, sem `models/*.task`, sem fotos ou slides licenciados.
 
-## 8. Solução de problemas
+## 8. Limitações
 
-| Problema | Como resolver |
-|:--|:--|
-| `No suitable Python runtime found` | Use `py --list`; instale o Python 3.11 e abra novo terminal. |
-| `python` errado ou bibliotecas ausentes | Use **sempre** `.\.venv\Scripts\python.exe` e reinstale com `-m pip install -r requirements.txt`. |
-| `ModuleNotFoundError` | Verifique se a instalação terminou e se o ambiente virtual foi criado na pasta correta. |
-| `Modelo nao encontrado` | Execute `scripts\baixar_modelo.py` ou salve manualmente `hand_landmarker.task` em `models/`. |
-| Webcam não abre | Feche Meet/Zoom/Teams, permita o uso da câmera no Windows e tente `--camera 1`. |
-| Janela não aparece ou fecha logo | Execute pelo terminal do VS Code para visualizar o erro; use o Windows com ambiente gráfico. |
-| `Mãos: 0` em `camera` | Normal: este modo **não executa** a detecção. |
-| `Mãos: 0` em `maos` / `analise` | Mostre a palma inteira, aumente a iluminação e diminua movimentos bruscos. |
-| Estimativa dos dedos incorreta | Verifique se os 21 pontos acompanham a mão; teste outra orientação e evite oclusões; critérios ainda experimentais. |
-| Avisos `W0000` do MediaPipe | Podem ser avisos internos; se a câmera funciona e há landmarks, não indicam necessariamente falha. |
-| PowerShell bloqueia `Activate.ps1` | Não precisa ativar: use o caminho direto `.\.venv\Scripts\python.exe`. |
-
-## 9. Limitações e próximos passos
-
-**Limitações atuais:** rastreamento inicialmente de **uma mão**, análise heurística de extensão, medições relativas sem escala física e dependência da qualidade dos landmarks. Não há treinamento de modelo próprio, banco de dados, backend, controle de aplicações externas nem recursos 3D de interação espacial.
-
-**Marco de desenvolvimento:** o Desafio 13 associa sete gestos reconhecidos a operações do visualizador local, sem interface 3D. Os comandos são demonstráveis em modo simulado, e sua confiabilidade na webcam real deve ser testada antes de declarar o desafio totalmente validado. O Desafio 14 será dedicado às medições e correções.
-
-## 10. Referências
-
-- [Google AI Edge — Hand Landmarker para Python](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker/python)
-- [MediaPipe — Modelos Hand Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/hand_landmarker)
-- [OpenCV — VideoCapture](https://docs.opencv.org/4.x/d8/dfe/classcv_1_1VideoCapture.html)
-- [Python 3.11 — Ambientes virtuais (`venv`)](https://docs.python.org/3.11/library/venv.html)
-
----
-
-**A.R.C. — Adaptive Recognition & Control** · Desenvolvimento incremental de uma prova de conceito acadêmica em visão computacional.
-
-
-## Ajuste experimental da pinça — Desafio 12
-
-Na avaliação com a webcam da estudante, seis classes foram reconhecidas, mas a pinça não foi confirmada. A regra original impunha condições geométricas simultâneas rígidas. Esta revisão flexibiliza os limites e passa a mostrar no modo `gestos` um **diagnóstico da pinça**.
-
-O painel agora exibe `Dist. pinça`, `Pinça geométrica: SIM/NÃO` e o motivo (`pontas afastadas`, `contato perto da palma`, `indicador perto da base` ou `polegar perto da base`). Os valores são **relativos à palma**, não centímetros.
-
-Teste com as pontas do polegar e do indicador encostadas, mantendo o contato à frente da palma e a mão inteira enquadrada. Se aparecer `Pinça geométrica: SIM`, mas `Estável: AGUARDANDO`, mantenha a posição por pelo menos 350 ms / 6 quadros. Se aparecer `NÃO`, salve um frame com **S** e registre o motivo.
-
-**Importante:** após o ajuste, uma captura real da estudante mostrou `PINCA` tanto como candidato quanto como gesto estável. Essa observação pontual não representa uma taxa de acerto em ensaios repetidos. Os comandos só foram acrescentados no Desafio 13.
+A aplicação reconhece uma mão, opera no computador local e não controla diretamente o PowerPoint do Windows. Os sete gestos são reconhecidos por regras experimentais e podem ter sensibilidade a iluminação, ângulo, oclusão e velocidade. **Testes automatizados não comprovam uma taxa de acerto no mundo real**; para isso, utilize os 35 testes propostos e registre os resultados honestamente.

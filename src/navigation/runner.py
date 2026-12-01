@@ -1,4 +1,4 @@
-"""Desafio 13: interface de demonstracao A.R.C. NAV, com ou sem webcam."""
+"""Interface final D13–D15: demonstração, projeção e registros de evidências."""
 from datetime import datetime
 import csv
 import time
@@ -26,7 +26,7 @@ PROJECAO = 'A.R.C. NAV | PROJECAO (sem notas)'
 def salvar_log(controle):
     '''Exporta eventos realizados, distinguindo webcam e teclado.'''
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    destino = EVIDENCE_DIR / f'arc_nav_d13_comandos_{datetime.now():%Y%m%d_%H%M%S}.csv'
+    destino = EVIDENCE_DIR / f'arc_nav_sessao_{datetime.now():%Y%m%d_%H%M%S}.csv'
     with destino.open('w', newline='', encoding='utf-8-sig') as arquivo:
         w = csv.DictWriter(arquivo, fieldnames=('origem','tempo_ms','gesto','acao','pagina'))
         w.writeheader()
@@ -124,14 +124,14 @@ def executar_nav(indice_camera=0, espelho=True, demonstracao=False):
                 break
             if codigo in (ord('s'),ord('S')):
                 EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-                caminho = EVIDENCE_DIR / f'arc_nav_d13_{datetime.now():%Y%m%d_%H%M%S}.png'
+                caminho = EVIDENCE_DIR / f'arc_nav_final_{datetime.now():%Y%m%d_%H%M%S}.png'
                 if cv2.imwrite(str(caminho),interface):
-                    print(f'Evidencia do D13: {caminho}')
+                    print(f'Evidencia da apresentacao final: {caminho}')
                 else:
                     print('Nao foi possivel salvar a evidencia.')
             elif codigo in (ord('l'),ord('L')):
                 destino = salvar_log(controle)
-                print(f'Log de comandos D13: {destino}')
+                print(f'Log de comandos: {destino}')
             elif codigo in (ord('e'),ord('E')):
                 if projetor_aberto:
                     cv2.destroyWindow(PROJECAO)

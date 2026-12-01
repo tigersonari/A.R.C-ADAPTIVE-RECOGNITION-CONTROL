@@ -57,6 +57,7 @@ class ControleNav:
         self._ultimo_gesto = None
         self._ultima_execucao_ms = None
         self._neutro_desde_ms = None
+        self._ultimo_tempo_recebido = None
         self.historico = []
 
     def aplicar(self, gesto, origem='direto', tempo_ms=None):
@@ -129,6 +130,9 @@ class ControleNav:
         """
         if tempo_ms < 0:
             raise ValueError('Tempo inválido.')
+        if self._ultimo_tempo_recebido is not None and tempo_ms < self._ultimo_tempo_recebido:
+            raise ValueError('Timestamp regrediu no controlador NAV.')
+        self._ultimo_tempo_recebido = tempo_ms
         if candidato not in GESTOS:
             if self._neutro_desde_ms is None:
                 self._neutro_desde_ms = tempo_ms
@@ -169,6 +173,7 @@ class ControleNav:
         return (gesto, self.aplicar(gesto, origem='teclado')) if gesto else (None, None)
 
     def reiniciar_temporal(self):
+        self._ultimo_tempo_recebido = None
         self._ultimo_gesto = None
         self._ultima_execucao_ms = None
         self._neutro_desde_ms = None

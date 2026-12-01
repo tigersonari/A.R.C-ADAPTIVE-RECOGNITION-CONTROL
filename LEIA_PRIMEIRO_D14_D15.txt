@@ -1,0 +1,39 @@
+A.R.C. NAV | FECHAMENTO DOS DESAFIOS 14 E 15
+===========================================
+
+Este pacote é uma ATUALIZAÇÃO INCREMENTAL. Já é necessário ter o projeto A.R.C. NAV com a apresentação final de 16 slides integrada.
+
+1) Faça cópia de segurança da pasta ARC-FIRST do seu notebook.
+2) Feche a aplicação e extraia o ZIP incremental.
+3) Copie os arquivos para a RAIZ do projeto, permitindo mesclar pastas e substituir arquivos listados.
+4) Não apague .git, .venv, models, evidencias nem assets/apresentacao.
+5) No PowerShell do VS Code, estando na RAIZ do projeto, rode:
+
+   .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+   .\.venv\Scripts\python.exe scripts\verificar_release_d15.py --com-testes
+   .\.venv\Scripts\python.exe src\main.py --modo nav --demo
+   .\.venv\Scripts\python.exe src\main.py --modo nav
+
+6) Protocolo com webcam real: docs\validacao_d14\REGISTRO_35_TENTATIVAS_PREENCHER.csv
+   Preencha 5 tentativas de cada um dos 7 gestos. Depois execute:
+
+   .\.venv\Scripts\python.exe scripts\avaliar_validacao_d14.py --avaliar docs\validacao_d14\REGISTRO_35_TENTATIVAS_PREENCHER.csv
+
+7) Pressione S no A.R.C. NAV para salvar print e L para exportar eventos.
+
+RESULTADOS VERIFICADOS NESTE AMBIENTE DE DESENVOLVIMENTO:
+* 156 testes automatizados passaram.
+* 16 slides renderizados offline.
+* 16 conjuntos de notas disponíveis.
+* Projeção não muda quando as notas privadas são exibidas/ocultadas.
+
+NÃO FORAM VERIFICADOS AQUI:
+* 35 tentativas físicas na webcam da estudante.
+* Desempenho em condições reais de iluminação ou projetor.
+* Taxa de acerto das sete classes no build final.
+
+Os dois Word oficiais foram pré-preenchidos, mas os registros do hardware real e a assinatura do supervisor ainda precisam ser adicionados.
+
+SEGURANÇA E DIREITOS:
+* O diretório assets/apresentacao possui material privado do Canva pago e fotos pessoais; consta no .gitignore.
+* Não publique slides licenciados, .venv, modelo .task ou arquivos em evidencias no GitHub sem revisar direitos e privacidade.

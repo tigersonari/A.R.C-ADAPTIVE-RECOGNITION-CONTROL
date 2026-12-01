@@ -34,8 +34,13 @@ def carregar_apresentacao(manifesto=MANIFESTO):
     for item in dados['slides']:
         img = caminho.parents[2] / item['imagem']
         focos = tuple(str(caminho.parents[2] / f) for f in item.get('imagens_foco',()))
-        if not img.exists():
+        if not img.is_file():
             raise FileNotFoundError(f'Imagem do slide {item["numero"]} ausente: {img}')
+        for foco in focos:
+            if not Path(foco).is_file():
+                raise FileNotFoundError(f'Imagem destacável do slide {item["numero"]} ausente: {foco}')
+        if not item.get('nota') or len(item.get('lembretes', ())) != 3:
+            raise ValueError(f'Slide {item["numero"]}: notas ou lembretes incompletos.')
         paginas.append(Pagina(
             secao=item['secao'], titulo=item['titulo'], resumo='',
             topicos=tuple(item.get('lembretes', ())), nota=item.get('nota',''),

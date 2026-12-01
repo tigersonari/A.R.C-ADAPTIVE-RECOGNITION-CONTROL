@@ -25,3 +25,12 @@ evidencias/
 *.log
 .DS_Store
 Thumbs.db
+
+# Apresentacao privada do Canva (inclui arte licenciada e capturas pessoais)
+assets/apresentacao/
+
+# Planilhas preenchidas da validacao e relatorios da webcam
+docs/validacao_d14/*_PREENCHIDO.csv
+
+# Capturas de tela produzidas com o design pago e possiveis imagens pessoais
+docs/EVIDENCIAS_D14_D15/
